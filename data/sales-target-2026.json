@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generatedAt": "2026-12-02 21:17:07",
+    "generatedAt": "2026-12-02 22:12:44",
     "year": 2026,
-    "source": "BMS_Full_Backup_2026-12-02-after-messer-fix.json",
-    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-02-after-messer-fix.json",
+    "source": "BMS_Full_Backup_2026-12-02-after-jinyi-pfu.json",
+    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-02-after-jinyi-pfu.json",
     "counts": {
       "bids": 50,
       "customers": 414,
       "projects": 62,
       "chambers": 28,
-      "projectTracking": 32
+      "projectTracking": 33
     },
     "rules": {
       "revenueQuarter": "target → result.date → bid.startDate",
@@ -142,7 +142,7 @@
       ],
       "Cancel": [
         0,
-        0,
+        1,
         8,
         1
       ],
@@ -156,7 +156,7 @@
     "total": {
       "Won": 7,
       "Close": 3,
-      "Cancel": 9,
+      "Cancel": 10,
       "Refuse": 4
     },
     "projects": [
@@ -366,11 +366,30 @@
         "category": "B",
         "reason": "Not Potential",
         "enteredAt": "02 Dec 2026 · 21:04"
+      },
+      {
+        "name": "JINYI VIETNAM FACTORY",
+        "status": "Cancel",
+        "date": "2026-04-14",
+        "quarter": "Q2",
+        "category": "B",
+        "reason": "Cancelled in bid list (backfilled)",
+        "enteredAt": "02 Dec 2026 · 22:12"
       }
     ],
     "byQuarter": {
       "Q1": [],
-      "Q2": [],
+      "Q2": [
+        {
+          "name": "JINYI VIETNAM FACTORY",
+          "status": "Cancel",
+          "date": "2026-04-14",
+          "quarter": "Q2",
+          "category": "B",
+          "reason": "Cancelled in bid list (backfilled)",
+          "enteredAt": "02 Dec 2026 · 22:12"
+        }
+      ],
       "Q3": [
         {
           "name": "Betrimex",
