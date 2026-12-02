@@ -1,0 +1,150 @@
+# PROJECT.md — MGD Sales Target 2026 状态卡
+
+## 这是什么
+
+MGD 2026 年度销售目标达成大屏。**独立项目**，从 BMS v2 单向取数，不改 v2 一行代码。
+
+- 视觉基准：`shots/概念稿-v1.png`（1920×1080，深蓝科技风，三栏）
+- 打开方式：双击 `index.html`（`file://` 直接可用，无需服务器）
+- 技术栈：单 HTML + 本地 ECharts 5.4.0（`lib/echarts.min.js`，1 MB，离线）
+
+## 身份边界
+
+| | BMS v2 | 本项目 |
+|---|---|---|
+| 路径 | `~/Desktop/mgd-bms-v2/` | `~/Desktop/Sales-Target-2026/` |
+| 角色 | 生产系统，数据唯一入口 | 只读报表，单向取数 |
+| 数据 | Firestore `mgd-bms-v2` / `bms_data/master` | 本地 JSON 快照 |
+| 关系 | — | 只读 v2 导出的备份文件 |
+
+与 `~/Desktop/数据大屏项目/`（330 M，Vue 大屏）也是**两码事**：那是通用业务数据看板，这是销售目标达成专项。
+
+## 数据通道（方案 A，单向）
+
+```
+你从 BMS v2 点「全量备份」
+        ↓
+下载 BMS_Full_Backup_YYYY-MM-DD.json
+        ↓
+放到 data/raw/
+        ↓
+python3 tools/build_snapshot.py
+        ↓
+data/sales-target-2026.json  +  .js
+        ↓
+双击 index.html
+```
+
+**为什么用 `.js` 而不是 `.json`**：`file://` 下 `fetch()` 本地 JSON 会被 CORS 拦截。
+`build_snapshot.py` 同时输出 `window.__SALES_TARGET__ = {...};` 的 JS 包装，`<script src>` 加载即可。
+
+## 目录结构
+
+```
+Sales-Target-2026/
+├── AGENTS.md                     工作规矩（7 条硬规则）
+├── PROJECT.md                    本文件
+├── index.html                    大屏（单文件，约 700 行）
+├── lib/
+│   └── echarts.min.js            ECharts 5.4.0，离线
+├── data/
+│   ├── raw/                      BMS v2 导出的原始备份（只读）
+│   ├── sales-target-2026.json    生成的快照
+│   └── sales-target-2026.js      同上，JS 包装
+├── tools/
+│   └── build_snapshot.py         转换脚本（口径唯一真相源）
+└── shots/                        截图
+```
+
+## 数据字典（6 个 KPI）
+
+| KPI | 目标 | 数据来源 | 归季依据 |
+|---|---|---|---|
+| 收入 | 1,400 B VND | `projectTracking` 中 `result.status = Won` 的 `bid.estimatedValue` | 计划日 → 实际中标日 → 投标起始日 |
+| 投标 A（公司） | 16 | `bids` 中 `category = A` 且 2026 年内起始 | `startDate` |
+| 投标 B（业务部） | 16 | `bids` 中 `category = B` 且 2026 年内起始 | `startDate` |
+| 新客户 | 160 | `customers.createdDate` | `createdDate` |
+| 商会活动 | 14（4/4/3/3） | `chambers.attendanceDate`，同商会同日去重 | `attendanceDate` |
+| BMS 系统 | 100% | 待定 | — |
+| 客户互动 | 600 | `projects.interactionDate` 累加 `interactionCount` | `interactionDate` |
+
+**业务部（Sales Dept）目标 250 B** 已在 `TARGETS["sales"]` 定义但页面未单独展示（因为 `syncRevenueAchieved` 的 line1 在 v2 里恒为 0，无数据）。
+
+## 口径（改口径只改 `tools/build_snapshot.py` 顶部）
+
+```python
+TARGETS = {
+    "revenue": 1400.0, "sales": 250.0,
+    "bidA": 16, "bidB": 16,
+    "newContacts": 160, "events": 14,
+    "bms": 100, "interactions": 600,
+}
+REVENUE_QUARTER_FALLBACK = ("target", "result.date", "bid.startDate")
+BID_EXCLUDE_STAGE = ("cancelled", "已取消", "canceled")
+```
+
+## 当前数据（2026-12-02 快照）
+
+| | Q1 | Q2 | Q3 | Q4 | 全年 | 目标 | 达成 |
+|---|---|---|---|---|---|---|---|
+| 收入 B | 0.0 | 235.0 | 580.0 | 122.4 | **937.4** | 1,400 | **67%** |
+| 投标 A | 4 | 5 | 3 | 2 | 14 | 16 | 88% |
+| 投标 B | 7 | 4 | 8 | 0 | 19 | 16 | 119% |
+| 新客户 | 22 | 181 | 70 | 24 | 297 | 160 | 186% |
+| 商会 | 5 | 14 | 3 | 5 | 27 | 14 | 193% |
+| 互动 | 0 | 0 | 71 | 42 | 113 | 600 | 19% |
+| BMS | — | — | — | — | — | 100% | 待接 |
+
+中标 7 笔：SLP 580.0 / GHN 200.0 / TAVADA 119.5 / Phytopharma 35.0 / Sembcorp VSIP3 2.9 / HaLan 未填 / Sembcorp BD 未填。
+
+## 数据异常（页面已标注）
+
+1. **新客户 Q2 录入 181 家**，占全年 61% —— 系统 4 月上线集中补录，不是真实季度分布
+2. **客户互动 Q1–Q2 完全无记录** —— 只有 7 月起 113 次，与 600 目标不可比
+3. **商会重复 1 条** —— CANCHAM 2026-04-21 重复录入，已去重
+4. **2 笔中标无金额** —— HaLan Fertilizer、Sembcorp BD EV Charging 的 `estimatedValue` 是 `—`
+5. **Q1 收入 0.0 B** —— 真实，2026 年第一笔中标在 4 月 15 日
+
+## 当前阶段
+
+- 2026-12-02: 概念稿定稿（`shots/概念稿-v1.png`），建成正式项目目录，`build_snapshot.py` 跑通真实数据，`index.html` 读快照渲染，headless Chrome 验证通过。
+- 2026-12-02: 三语切换（中文/EN/VI）+ 互动口径 follow v2 Summary（238 = 125 基数 + 113 真实，基数拆 Q1=63/Q2=62）。
+- 2026-12-02: 季度深度分析「翻牌层」整合进 `index.html`：4 张季度卡点击翻牌 → 全屏分析层（6 KPI + 达成率 + 明细 + 季内月度 + 本季中标 + 单季洞察），`#qdBack`/Esc 翻回，`?q=Qn` 直达，三语同步。CDP 实测逐季不串季、翻回/URL 清理、语言切换、零 console error；截图 `shots/qd-overview.png` / `shots/qd-q2-detail.png`（当前模型未能视觉查看，已用文本层+像素差异验证）。v2 生产文件未碰。
+- 2026-12-02: **BIDIPHAR / SGS 改 Refuse**（Tony 确认"都改成 Refuse"；HERCHANG 保持未定案不动；20 条无 PFU 由 Tony 自己补）。写云端前备份 `backups/master_PRE-REFUSE-20261202-205448.json`（555KB）；用 orchestrator 同款 `patch_master`（带 `updateMask.fieldPaths=data`）只改 `projectTracking` 两条的 `result.status: Cancelled→Refused`、保留原 date/reason、加 `enteredAt="02 Dec 2026 · 20:55"`；PATCH updateTime `2026-12-02T13:55:10Z`，readback 验证通过。status 分布变 Won7/Lost3/Cancel9/Refuse2/none11。存新备份 `data/raw/BMS_Full_Backup_2026-12-02-after-refuse.json`，重跑正式快照（备份 `backups/*.20261202-205528`）：Cancel [0,0,7,2]、Refuse [0,0,2,0]；主页终态面板 DOM 实测 SGS Vietnam / Bidiphar Binh Dinh 显示在 Refuse 栏（含 reason tooltip）。**未改 v2 代码、未 push**。
+- 2026-12-02: **Tony 补齐 9 条空 category 后重跑快照**。只读 GET 云端 `bms_data/master` 存 `data/raw/BMS_Full_Backup_2026-12-02-after-tony-category.json`：bids 52→50（Tony 故意删 We tech Factory + Ha Lan Agro Fertilizer Project，已口头确认），category 空值 9→0（A19/B31）。映射：HLF=A、TVD-TN=A、JING YUAN/Betrimex/Dila/Lucky/(1空名)=B。备份旧快照到 `backups/*.20261202-205027` 后重跑正式快照：bids A [2,1,1,2] B [3,1,1,0]（TVD-TN 现进 Q4 A 柱）、A_all [5,5,3,3] B_all [10,7,10,0]；revenue 937.4/终态/contacts/events/interactions 全部不变。headless Chrome dump-dom 验证 238/Won/Cancel/投标/终态 都在、无错误提示。v2 未改、未 push。
+- 2026-12-02: **push 到 GitHub Pages**（Tony 明确选"全部一起 push"，仓库 PUBLIC 接受 PROJECT.md/backups 里的密码明文公开）。commit `0c2424f`（PFU 代码+文档+备份+记忆日志 17 文件），首次 Pages build 失败：`fatal: No url found for submodule path '.memsearch/skill-candidates' in .gitmodules`（嵌套 git 仓被当 gitlink）→ commit `ea77059` untrack 该 gitlink + 加 .gitignore（本地文件保留），再次 push 后 Pages 重建成功。线上 `https://tony80-del.github.io/mgd-bms-v2-online/index.html` sha `fcfd6d6facbca5ad72913e06`，含 PFU_RESULT_LABEL + Refuse 终态按钮（动态渲染），验证通过。
+- 2026-12-02: **PFU 终态体系**（Tony 定，取代 bid.stageContent 作终态真相源）。v2 侧（`~/Desktop/mgd-bms-v2/index.html`，已授权）：加第 4 终态按钮 `Refuse`；终态点击弹日期确认框，`result.date`=可手填/默认今天（归季依据），新增 `result.enteredAt`=点击时刻（审计）；备份 `index.html.bak.pre-pfu-result.20261202-200014` + 云端 `backups/master_PRE-PFU-RESULT.json`；语法闸门 11/0 + 回归 cloud-save 49/nav 13/approval-trace 100/crossrealm 15/pfu-verify-order 101 全过（approve-page 脚本在改前备份上也崩，属脚本自身问题）。大屏侧：`build_snapshot.py` 加 `iso_date()`/`calc_outcomes()`（四类 Won/Close/Cancel/Refuse 按 result.date 归季，bidRef→filledFromBid→项目名取 category），快照 `outcomes`；主页 + 每季详情页列项目名 chip（含定案日期、reason tooltip），三语齐全；新增 `tools/migrate_pfu_result.py` 迁移辅助。当前数据：Won 7 / Close 3 / Cancel 11 / Refuse 0，按季 Won[0,0,4,3] Close[0,0,2,1] Cancel[0,0,9,2]。迁移脚本找出 20 条无 PFU 的 bid + 2 条手打 Rejected，待 Tony 在 v2 补录。**未 commit/push**。
+
+## 待办
+
+- [ ] 建 git 仓库（需 Tony 批准）
+- [ ] 确认 BMS 系统 100% 的统计口径
+- [ ] 决定是否加 1920×1080 投屏全屏模式
+- [ ] 决定是否展示业务部（Sales Dept 250 B）单独一条线
+- [ ] 数据刷新目前手动：导出备份 → 放 `data/raw/` → 跑脚本
+
+## 三语切换（2026-12-02 新增）
+
+- 顶栏右侧有 `中文 / EN / VI` 切换按钮，快捷键 `1` / `2` / `3`。
+- 语言选择存 `localStorage.st_lang`；**URL 参数 `?lang=zh|en|vi` 优先级最高**（不写 localStorage），方便分享与截图。
+- 所有文案集中在 `index.html` 脚本顶部的 `I18N = { zh, en, vi }` 表；渲染逻辑里不许硬编码任何语言字符串。
+- 已验证：三种语言的静态标签、KPI 名称、季度状态、数据注脚全部正确切换（headless Chrome dump-dom + HTMLParser 检查）。
+
+## 互动口径变更（2026-12-02，Tony 拍板）
+
+- **follow v2 Summary**：v2 `index.html:3760` 写死 `125 + projInteractCount`，Summary 显示 238。Tony 确认大屏也用这个口径。
+- `tools/build_snapshot.py` 新增 `INTERACTION_BASE = [63,62,0,0]`（125 拆进 Q1/Q2），Q3/Q4 仍按真实 `interactionDate` 归季。
+- 结果：quarterly `[63,62,71,42]`、total **238**、pct **40%**（旧为 113 / 19%）。三语注脚同步说明基数来源。
+
+## 季度深度分析 · 翻牌层（2026-12-02 新增）
+
+- 主页右栏 4 张季度卡可点击 → 翻牌动画 → `#qdetail` 全屏分析层展开（占满舞台，不是卡片背面）。
+- 分析层：6 KPI / 达成率横条 / 明细表 / 季内月度节奏（3 个月新客+中标金额）/ 本季中标项目表 / 单季洞察大卡；复用已确认的 `q-compare-demo.html` 布局与文案。
+- 翻回：左上角 `#qdBack` 按钮或 `Esc`；URL `?q=Q1|Q2|Q3|Q4` 打开即展开对应季，翻回时清掉 `q`。
+- 详情页也有语言切换 `#langSwitchQ`，与主切换同步；`I18N.{zh,en,vi}.qd` 是季度分析文案唯一来源。
+- `q-compare-demo.html` 保留作设计参照（不改、不删）。
+- 2026-12-02 二次打磨（Tony 反馈「切换不够丝滑，有一点卡」）：翻牌走 GPU 合成层（`rotateY+translateZ` + `will-change` + `backface-visibility:hidden` + 父级 `perspective`）；展开层去掉 `transform:scale`，只淡入 `opacity`；`renderQDetail()` 用 `requestAnimationFrame + setTimeout(280ms)` 推迟到动画进行中，避开点击瞬间的 ECharts 阻塞；已打开时切季只换内容不重播动画；翻回用 `.unflipping` 反向关键帧与淡出同时开始。CDP 时序实测通过（点击瞬间翻牌启动、@500ms 展开完成、翻回同步回翻、零 console error）。
+- 2026-12-02 三次定稿（Tony："显示卡翻 180，我要翻卡 320 的感觉，卡放大再切页"）：参数 **320° / 1.3× / 约 0.9s** 由 Tony 拍板。关键帧 `cardFlip320`（0→150°→310°→320°，scale 1→1.12→1.3，translateZ 0→30→70px，末 15% 才淡出）+ 反向 `cardUnflip320`；展开层 fade 0.46s。修了一个状态 bug：层已 open 切季后 `flippingCard` 没跟着换，翻回翻错卡 → 现在切季会同步更新当前卡并清旧卡 `.flipping`。CDP 复测：320° 矩阵生效、开/切/翻回时序正确、零 console error。
+- 2026-12-02 五次（Tony 要求投标 A/B 对齐 v2 定义 + MGD BMS System 手填）：①`build_snapshot.py` 投标口径改跟 v2 一致 —— 新增 `BID_REQUIRED_STAGE=("bidding","投标中")`，`calc_bids()` 只数 stageContent 含 Bidding/投标中的 → A=[2,1,1,1] B=[3,1,1,0]（修前 A_all/B_all=[5,5,3,2]/[9,6,10,0] 保留参考）。②新增 `BMS_QUARTERLY=[25,10,70,95]`，快照 `bms.value` 由 null 改为该数组；`index.html` 主卡 `pctMode:true`（显示 Q4=95，不累加）、详情页按季取 `D.bms.value[i]`/target=100、三语 n3 注脚改「手动录入」。改前备份 `backups/*.bak.20261202-161221`。CDP 验证四季详情+主页全对、零 console error。
+
+- 2026-12-02 四次（Tony 报「100% 数字只看到半个」）：原因是 markLine 竖线标签默认 `position:'end'` 锚在绘图区顶端、`grid.top:10` 裁掉上半截字；缩字号无效（锚点不动），加大 `grid.top` 会压缩柱子（Tony 不要）。改用 `label:{position:'insideEndTop',distance:4}` 把标签移入网格内侧，`grid.top` 和字号都不动。改前备份 `backups/index.html.bak.20261202-153547`（可回退）。前后像素对比验证：改前残片在 y+0~4px，改后完整落在 y+10~35px。零 console error。
