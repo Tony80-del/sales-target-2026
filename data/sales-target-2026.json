@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-02 20:55:28",
+    "generatedAt": "2026-12-02 21:17:07",
     "year": 2026,
-    "source": "BMS_Full_Backup_2026-12-02-after-refuse.json",
-    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-02-after-refuse.json",
+    "source": "BMS_Full_Backup_2026-12-02-after-messer-fix.json",
+    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-02-after-messer-fix.json",
     "counts": {
       "bids": 50,
       "customers": 414,
@@ -143,21 +143,21 @@
       "Cancel": [
         0,
         0,
-        7,
-        2
+        8,
+        1
       ],
       "Refuse": [
         0,
         0,
-        2,
-        0
+        3,
+        1
       ]
     },
     "total": {
       "Won": 7,
       "Close": 3,
       "Cancel": 9,
-      "Refuse": 2
+      "Refuse": 4
     },
     "projects": [
       {
@@ -198,12 +198,12 @@
       },
       {
         "name": "Messer",
-        "status": "Cancel",
+        "status": "Refuse",
         "date": "2026-10-05",
         "quarter": "Q4",
         "category": "A",
         "reason": "Project Scale Small .",
-        "enteredAt": null
+        "enteredAt": "02 Dec 2026 · 21:16"
       },
       {
         "name": "Masan RBW",
@@ -213,6 +213,15 @@
         "category": "B",
         "reason": "Project Small Scale",
         "enteredAt": null
+      },
+      {
+        "name": "Betrimex",
+        "status": "Cancel",
+        "date": "2026-09-24",
+        "quarter": "Q3",
+        "category": "B",
+        "reason": null,
+        "enteredAt": "02 Dec 2026 · 21:02"
       },
       {
         "name": "Warehouse fitout",
@@ -296,15 +305,6 @@
         "enteredAt": null
       },
       {
-        "name": "Bidiphar Binh Dinh",
-        "status": "Refuse",
-        "date": "2026-09-19",
-        "quarter": "Q3",
-        "category": "B",
-        "reason": "Not Potential",
-        "enteredAt": "02 Dec 2026 · 20:55"
-      },
-      {
         "name": "SLP",
         "status": "Won",
         "date": "2026-09-18",
@@ -348,12 +348,39 @@
         "category": "A",
         "reason": null,
         "enteredAt": null
+      },
+      {
+        "name": "TV Pharm",
+        "status": "Refuse",
+        "date": "2026-09-10",
+        "quarter": "Q3",
+        "category": "A",
+        "reason": null,
+        "enteredAt": "02 Dec 2026 · 21:04"
+      },
+      {
+        "name": "Bidiphar Binh Dinh",
+        "status": "Refuse",
+        "date": "2026-09-04",
+        "quarter": "Q3",
+        "category": "B",
+        "reason": "Not Potential",
+        "enteredAt": "02 Dec 2026 · 21:04"
       }
     ],
     "byQuarter": {
       "Q1": [],
       "Q2": [],
       "Q3": [
+        {
+          "name": "Betrimex",
+          "status": "Cancel",
+          "date": "2026-09-24",
+          "quarter": "Q3",
+          "category": "B",
+          "reason": null,
+          "enteredAt": "02 Dec 2026 · 21:02"
+        },
         {
           "name": "Warehouse fitout",
           "status": "Cancel",
@@ -436,15 +463,6 @@
           "enteredAt": null
         },
         {
-          "name": "Bidiphar Binh Dinh",
-          "status": "Refuse",
-          "date": "2026-09-19",
-          "quarter": "Q3",
-          "category": "B",
-          "reason": "Not Potential",
-          "enteredAt": "02 Dec 2026 · 20:55"
-        },
-        {
           "name": "SLP",
           "status": "Won",
           "date": "2026-09-18",
@@ -488,6 +506,24 @@
           "category": "A",
           "reason": null,
           "enteredAt": null
+        },
+        {
+          "name": "TV Pharm",
+          "status": "Refuse",
+          "date": "2026-09-10",
+          "quarter": "Q3",
+          "category": "A",
+          "reason": null,
+          "enteredAt": "02 Dec 2026 · 21:04"
+        },
+        {
+          "name": "Bidiphar Binh Dinh",
+          "status": "Refuse",
+          "date": "2026-09-04",
+          "quarter": "Q3",
+          "category": "B",
+          "reason": "Not Potential",
+          "enteredAt": "02 Dec 2026 · 21:04"
         }
       ],
       "Q4": [
@@ -529,12 +565,12 @@
         },
         {
           "name": "Messer",
-          "status": "Cancel",
+          "status": "Refuse",
           "date": "2026-10-05",
           "quarter": "Q4",
           "category": "A",
           "reason": "Project Scale Small .",
-          "enteredAt": null
+          "enteredAt": "02 Dec 2026 · 21:16"
         },
         {
           "name": "Masan RBW",
