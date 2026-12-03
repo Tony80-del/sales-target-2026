@@ -1,9 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-12-02 22:12:44",
+    "generatedAt": "2026-12-03 09:34:45",
     "year": 2026,
-    "source": "BMS_Full_Backup_2026-12-02-after-jinyi-pfu.json",
-    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-02-after-jinyi-pfu.json",
+    "source": "BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
+    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
     "counts": {
       "bids": 50,
       "customers": 414,
@@ -46,7 +46,7 @@
         "amount": 200.0,
         "quarter": "Q2",
         "month": 4,
-        "date": "18 Sep 2026",
+        "date": "2026-04-08",
         "via": "target",
         "bid": "GHN"
       },
@@ -64,7 +64,7 @@
         "amount": 35.0,
         "quarter": "Q2",
         "month": 4,
-        "date": "18 Sep 2026",
+        "date": "2026-04-18",
         "via": "target",
         "bid": "Phyto( LH)"
       },
@@ -130,8 +130,8 @@
     "quarterly": {
       "Won": [
         0,
-        0,
-        4,
+        2,
+        2,
         3
       ],
       "Close": [
@@ -314,24 +314,6 @@
         "enteredAt": null
       },
       {
-        "name": "Phytopahrma ltd .co",
-        "status": "Won",
-        "date": "2026-09-18",
-        "quarter": "Q3",
-        "category": "A",
-        "reason": null,
-        "enteredAt": null
-      },
-      {
-        "name": "Giao Hang Nhanh",
-        "status": "Won",
-        "date": "2026-09-18",
-        "quarter": "Q3",
-        "category": "A",
-        "reason": null,
-        "enteredAt": null
-      },
-      {
         "name": "Sembcorp BD EV Charging",
         "status": "Won",
         "date": "2026-09-14",
@@ -368,6 +350,15 @@
         "enteredAt": "02 Dec 2026 · 21:04"
       },
       {
+        "name": "Phytopahrma ltd .co",
+        "status": "Won",
+        "date": "2026-04-18",
+        "quarter": "Q2",
+        "category": "A",
+        "reason": null,
+        "enteredAt": "03 Dec 2026 · 09:20"
+      },
+      {
         "name": "JINYI VIETNAM FACTORY",
         "status": "Cancel",
         "date": "2026-04-14",
@@ -375,11 +366,29 @@
         "category": "B",
         "reason": "Cancelled in bid list (backfilled)",
         "enteredAt": "02 Dec 2026 · 22:12"
+      },
+      {
+        "name": "Giao Hang Nhanh",
+        "status": "Won",
+        "date": "2026-04-08",
+        "quarter": "Q2",
+        "category": "A",
+        "reason": null,
+        "enteredAt": "03 Dec 2026 · 09:20"
       }
     ],
     "byQuarter": {
       "Q1": [],
       "Q2": [
+        {
+          "name": "Phytopahrma ltd .co",
+          "status": "Won",
+          "date": "2026-04-18",
+          "quarter": "Q2",
+          "category": "A",
+          "reason": null,
+          "enteredAt": "03 Dec 2026 · 09:20"
+        },
         {
           "name": "JINYI VIETNAM FACTORY",
           "status": "Cancel",
@@ -388,6 +397,15 @@
           "category": "B",
           "reason": "Cancelled in bid list (backfilled)",
           "enteredAt": "02 Dec 2026 · 22:12"
+        },
+        {
+          "name": "Giao Hang Nhanh",
+          "status": "Won",
+          "date": "2026-04-08",
+          "quarter": "Q2",
+          "category": "A",
+          "reason": null,
+          "enteredAt": "03 Dec 2026 · 09:20"
         }
       ],
       "Q3": [
@@ -483,24 +501,6 @@
         },
         {
           "name": "SLP",
-          "status": "Won",
-          "date": "2026-09-18",
-          "quarter": "Q3",
-          "category": "A",
-          "reason": null,
-          "enteredAt": null
-        },
-        {
-          "name": "Phytopahrma ltd .co",
-          "status": "Won",
-          "date": "2026-09-18",
-          "quarter": "Q3",
-          "category": "A",
-          "reason": null,
-          "enteredAt": null
-        },
-        {
-          "name": "Giao Hang Nhanh",
           "status": "Won",
           "date": "2026-09-18",
           "quarter": "Q3",
