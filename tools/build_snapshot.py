@@ -488,6 +488,30 @@ def pick_latest_raw(raw_dir):
     return files[0] if files else None
 
 
+def stamp_html(proj, version):
+    """给引用快照 JS 的 <script src> 加内容版本号，彻底绕开浏览器缓存。
+
+    每次重建快照后用快照 JS 内容的 sha256 前 8 位作为 ?v=，写回 index.html 与
+    q-compare-demo.html。内容不变版本号不变（无无谓 diff）；内容一变版本号就变，
+    浏览器立刻重新拉取，不再需要手动改日期或强刷。
+    """
+    import re
+    pat = re.compile(r'(<script src="data/sales-target-2026\.js)(\?v=[^"]+)?(")', re.I)
+    changed = []
+    for name in ("index.html", "q-compare-demo.html"):
+        path = os.path.join(proj, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        new, n = pat.subn(r'\g<1>?v=' + version + r'\g<3>', text)
+        if n and new != text:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            changed.append("%s (%d ref)" % (name, n))
+    return changed
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     proj = os.path.dirname(here)
@@ -515,9 +539,16 @@ def main():
         json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
 
+    # 内容哈希版本号 -> 写回 HTML 的 <script src>，彻底绕开浏览器缓存
+    import hashlib
+    with open(out_js, "rb") as f:
+        version = hashlib.sha256(f.read()).hexdigest()[:8]
+    stamped = stamp_html(proj, version)
+
     r = snap["revenue"]
     print("source  :", os.path.basename(src))
     print("output  :", out_json)
+    print("cache v :", version, ("stamped " + ", ".join(stamped)) if stamped else "(already current)")
     print("revenue : %.1f B / %.0f B  (%.1f%%)  缺口 %.1f B"
           % (r["total"], r["target"], r["pct"], r["gap"]))
     print("quarter :", "  ".join("%s=%.1f" % (QN[i], r["quarterly"][i]) for i in range(4)))
