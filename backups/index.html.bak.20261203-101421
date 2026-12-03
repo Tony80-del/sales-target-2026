@@ -104,7 +104,7 @@
   }
 
   /* ---------- 左：全年达成 ---------- */
-  #gauge { height:196px; margin-top:-6px; }
+  #gauge { height:140px; margin-top:-4px; }
   .gauge-foot {
     display:flex; justify-content:space-between;
     padding:8px 6px 0; border-top:1px solid rgba(0,150,220,.14);
@@ -113,20 +113,20 @@
   .gauge-foot b { color:#00d4ff; font-weight:600; font-size:15px; }
 
   /* ---------- 左：KPI ---------- */
-  .kpi-list { display:flex; flex-direction:column; gap:13px; overflow:hidden; flex:1; justify-content:space-between; padding:4px 0 10px; }
+  .kpi-list { display:flex; flex-direction:column; gap:6px; overflow:hidden; flex:1; justify-content:space-between; padding:2px 0 4px; }
   .note {
-    margin-top:auto; padding-top:13px;
+    margin-top:auto; padding-top:6px;
     border-top:1px dashed rgba(0,150,220,.16);
-    font-size:11px; line-height:1.85; color:#4f6d8a; letter-spacing:.3px;
+    font-size:10.5px; line-height:1.6; color:#4f6d8a; letter-spacing:.3px;
   }
   .note b { color:#7fa8c8; font-weight:500; }
   .note i { font-style:normal; color:#ffb340; }
-  .kpi-row { display:flex; flex-direction:column; gap:6px; }
-  .kpi-top { display:flex; align-items:baseline; justify-content:space-between; font-size:13px; }
+  .kpi-row { display:flex; flex-direction:column; gap:3px; }
+  .kpi-top { display:flex; align-items:baseline; justify-content:space-between; font-size:12px; }
   .kpi-name { color:#8fb8d8; letter-spacing:.6px; }
-  .kpi-val { color:#eaf6ff; font-weight:600; font-size:14px; letter-spacing:.4px; }
-  .kpi-val small { color:#4f6d8a; font-weight:400; font-size:11.5px; margin-left:3px; }
-  .kpi-bar { height:6px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; position:relative; }
+  .kpi-val { color:#eaf6ff; font-weight:600; font-size:13px; letter-spacing:.4px; }
+  .kpi-val small { color:#4f6d8a; font-weight:400; font-size:10.5px; margin-left:3px; }
+  .kpi-bar { height:5px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; position:relative; }
   .kpi-fill { height:100%; border-radius:3px; transition:width .9s cubic-bezier(.2,.8,.2,1); }
   .kpi-pct { font-size:11.5px; font-weight:600; letter-spacing:.5px; }
   .st-good { color:#25d07a; } .st-warn { color:#ffb340; } .st-bad { color:#ff5f6d; } .st-na { color:#4f6d8a; }
@@ -160,8 +160,8 @@
     content:''; position:absolute; right:-40px; top:-40px; width:120px; height:120px;
     background:radial-gradient(circle, rgba(255,95,109,.18), transparent 70%);
   }
-  .q-head { display:flex; align-items:center; justify-content:space-between; }
-  .q-name { font-size:16px; font-weight:600; color:#eaf6ff; letter-spacing:1.4px; }
+  .q-head { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
+  .q-name { font-size:16px; font-weight:600; color:#eaf6ff; letter-spacing:1.4px; white-space:nowrap; }
   .q-name small { font-size:11.5px; color:#4f6d8a; font-weight:400; letter-spacing:.6px; margin-left:6px; }
   .q-tag {
     font-size:11px; padding:2.5px 9px; border-radius:10px; letter-spacing:.8px;
@@ -273,6 +273,31 @@
   .qd-table-wrap { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
   .qd-deal-note { font-size:11px; color:#4f6d8a; margin-top:auto; padding-top:8px; }
 
+  /* ===== PFU 终态：Won / Close / Cancel / Refuse ===== */
+  .outcome-wrap { flex:0 0 auto; margin:0 22px 14px; }
+  .outcome-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+  .oc-box { padding:10px 12px; border-radius:7px; border:1px solid rgba(255,255,255,.07);
+    background:linear-gradient(135deg,rgba(14,30,52,.9),rgba(8,17,30,.9)); min-height:78px; }
+  .oc-hd { display:flex; align-items:baseline; gap:8px; margin-bottom:7px; }
+  .oc-hd .n { font-size:13px; font-weight:600; letter-spacing:.4px; }
+  .oc-hd .c { font-size:18px; font-weight:700; margin-left:auto; }
+  .oc-list { display:flex; flex-wrap:wrap; gap:4px; max-height:46px; overflow:auto; }
+  .oc-chip { font-size:10px; padding:2px 5px; border-radius:8px; background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.08); color:#a9c6de; line-height:1.3;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .oc-chip .d { color:#4f6d8a; margin-left:4px; }
+  .oc-empty { font-size:11px; color:#3f5a75; font-style:italic; }
+  .oc-won .n,.oc-won .c{color:#4ade80} .oc-close .n,.oc-close .c{color:#ff5f6d}
+  .oc-cancel .n,.oc-cancel .c{color:#94a3b8} .oc-refuse .n,.oc-refuse .c{color:#fbbf24}
+  /* 详情页终态列表比主页宽松：每季 chip 更多，给足高度避免被裁 */
+  #qdOutcomes .oc-list { max-height:72px; }
+  .qd-oc-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
+  .qd-oc-box { padding:8px 10px; border-radius:7px; border:1px solid rgba(255,255,255,.07);
+    background:rgba(255,255,255,.02); min-height:60px; }
+  .qd-oc-box .hd { display:flex; align-items:baseline; gap:6px; margin-bottom:6px; font-size:12px; }
+  .qd-oc-box .hd b { margin-left:auto; font-size:15px; }
+  .qd-oc-box .oc-list { max-height:72px; }
+
   .qd-insight { margin-top:14px; padding:13px 17px; flex:0 0 auto; display:flex; gap:20px; align-items:center;
     background:linear-gradient(90deg,rgba(0,120,190,.14),rgba(12,26,46,.9));
     border:1px solid rgba(0,190,255,.24); border-left:4px solid #00d4ff; border-radius:4px; min-height:86px; }
@@ -342,6 +367,10 @@
         <h2><span id="lblDeals">—</span> <em id="dealcnt">—</em></h2>
         <div id="deals"></div>
       </div>
+      <div class="panel" style="flex:0 0 auto;">
+        <h2><span id="lblOutcome">—</span> <em id="outcomeSub">—</em></h2>
+        <div class="outcome-grid" id="mainOutcomes" style="margin:0 4px 2px;"></div>
+      </div>
     </div>
 
     <div class="col">
@@ -392,12 +421,18 @@
         <div class="qd-table-wrap" id="qdDealsTable"></div>
       </div>
     </div>
+    <div class="outcome-wrap">
+      <h2 style="font-size:14px;color:#9dc6e6;letter-spacing:1.2px;margin:0 0 10px">
+        <span id="qdOutcomeTitle">—</span> <em style="font-style:normal;font-size:11px;color:#4f6d8a;margin-left:8px" >PFU</em>
+      </h2>
+      <div class="outcome-grid" id="qdOutcomes"></div>
+    </div>
     <div class="qd-insight" id="qdInsight"></div>
   </div>
 </div>
 
 <!-- 快照由 tools/build_snapshot.py 生成；用 JS 包装而非 fetch，file:// 双击可用 -->
-<script src="data/sales-target-2026.js"></script>
+<script src="data/sales-target-2026.js?v=0d6c927c"></script>
 <script>
 (function () {
   'use strict';
@@ -424,6 +459,8 @@
       rule:       '口径',
       ruleText:   '收入归季 计划日 → 实际中标日 → 投标起始日（三级兜底）　·　投标 2026 年内起始，排除已取消',
       readonly:   '数据只读 · 单向快照',
+      outcome:    '项目终态 · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
+      ocWon: '中标', ocClose: '关闭', ocCancel: '取消', ocRefuse: '拒绝',
       // KPI 名称与单位
       kA: '投标 A · 公司',      uA: '个',
       kB: '投标 B · 业务部',    uB: '个',
@@ -444,7 +481,7 @@
       // 注脚
       n1: function (v, p) { return '<b>新客户</b> Q2 录入 ' + v + ' 家，占全年 ' + p + '%（系统集中补录）'; },
       n2: function (v) { return '<b>客户互动</b> 含 v2 基数 125（Q1 63/Q2 62）+ 真实 ' + (v-125) + ' 次 = ' + v + ' 次，follow v2 Summary'; },
-      n3: '<b>BMS 系统</b> 百分比指标，待确认统计口径',
+      n3: '<b>BMS 系统</b> 手动录入 Q1 25% / Q2 10% / Q3 70% / Q4 95%（无自动数据源）',
       n4: function (v) { return '<b>商会活动</b> 已去重 ' + v + ' 条重复记录'; },
       // 错误
       errTitle: '数据加载失败',
@@ -495,6 +532,8 @@
       rule:       'Rule',
       ruleText:   'Revenue quarter by plan date → actual won date → bid start date (3-level fallback) · Bids starting in 2026, excluding cancelled',
       readonly:   'Read-only · One-way snapshot',
+      outcome:    'Project Outcomes · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
+      ocWon: 'Won', ocClose: 'Close', ocCancel: 'Cancel', ocRefuse: 'Refuse',
       kA: 'Bids A · Company',   uA: '',
       kB: 'Bids B · Sales',     uB: '',
       kC: 'New Contacts',       uC: ' cos',
@@ -510,7 +549,7 @@
       viaTarget: 'plan date', viaResult: 'won date', viaBid: 'bid start',
       n1: function (v, p) { return '<b>New Contacts</b> Q2 logged ' + v + ' (' + p + '% of year, bulk backfill)'; },
       n2: function (v) { return '<b>Interactions</b> incl. v2 base 125 (Q1 63/Q2 62) + actual ' + (v-125) + ' = ' + v + ', per v2 Summary'; },
-      n3: '<b>MGD BMS</b> percentage metric, calculation basis pending',
+      n3: '<b>MGD BMS</b> manual entry Q1 25% / Q2 10% / Q3 70% / Q4 95% (no auto source)',
       n4: function (v) { return '<b>Events</b> ' + v + ' duplicate record(s) removed'; },
       errTitle: 'Data failed to load',
       errNoData: 'window.__SALES_TARGET__ not found (data/sales-target-2026.js missing or not generated)',
@@ -559,6 +598,8 @@
       rule:       'Quy tắc',
       ruleText:   'Chia quý doanh thu: ngày kế hoạch → ngày thắng thầu thực tế → ngày bắt đầu đấu thầu (dự phòng 3 cấp) · Thầu bắt đầu trong 2026, loại trừ đã hủy',
       readonly:   'Chỉ đọc · Ảnh chụp một chiều',
+      outcome:    'Kết quả dự án · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
+      ocWon: 'Thắng', ocClose: 'Đóng', ocCancel: 'Hủy', ocRefuse: 'Từ chối',
       kA: 'Thầu A · Công ty',      uA: ' gói',
       kB: 'Thầu B · Kinh doanh',   uB: ' gói',
       kC: 'Khách hàng mới',        uC: ' KH',
@@ -574,7 +615,7 @@
       viaTarget: 'ngày kế hoạch', viaResult: 'ngày thắng', viaBid: 'ngày bắt đầu thầu',
       n1: function (v, p) { return '<b>Khách hàng mới</b> Q2 nhập ' + v + ' (' + p + '% cả năm, nhập bù hàng loạt)'; },
       n2: function (v) { return '<b>Tương tác</b> gồm base 125 của v2 (Q1 63/Q2 62) + ' + (v-125) + ' thực tế = ' + v + ', theo v2 Summary'; },
-      n3: '<b>Hệ thống BMS</b> chỉ tiêu phần trăm, đang chờ xác định cách tính',
+      n3: '<b>Hệ thống BMS</b> nhập tay Q1 25% / Q2 10% / Q3 70% / Q4 95% (không có nguồn tự động)',
       n4: function (v) { return '<b>Sự kiện</b> đã loại ' + v + ' bản ghi trùng'; },
       errTitle: 'Tải dữ liệu thất bại',
       errNoData: 'Không tìm thấy window.__SALES_TARGET__ (data/sales-target-2026.js thiếu hoặc chưa tạo)',
@@ -664,6 +705,8 @@
     document.getElementById('lblGap').textContent       = t.gap;
     document.getElementById('lblKpi').textContent       = t.kpi;
     document.getElementById('kpilbl').textContent       = t.kpiCount;
+    document.getElementById('lblOutcome').textContent   = t.outcome;
+    document.getElementById('outcomeSub').textContent   = t.outcomeSub;
     document.getElementById('lblTrend').textContent     = t.trend;
     document.getElementById('lblUnit').textContent      = t.unit;
     document.getElementById('lblDeals').textContent     = t.deals;
@@ -714,14 +757,15 @@
       { name: t.kB,   target: D.bids.targetB,       q: D.bids.B,                 unit: t.uB },
       { name: t.kC,   target: D.newContacts.target, q: D.newContacts.quarterly,  unit: t.uC },
       { name: t.kE,   target: D.events.target,      q: D.events.quarterly,       unit: t.uE },
-      { name: t.kBms, target: D.bms.target,         q: [null,null,null,null],    unit: t.uBms },
+      // BMS 是百分比指标：按季手动录入，主卡显示最新一季（Q4）值，达成率 = 该值 / 100%
+      { name: t.kBms, target: D.bms.target,         q: D.bms.value || [null,null,null,null], unit: t.uBms, pctMode: true },
       { name: t.kI,   target: D.interactions.target,q: D.interactions.quarterly,unit: t.uI }
     ];
 
     var kpiEl = document.getElementById('kpiList');
     kpiEl.innerHTML = '';
     KPIS.forEach(function (k) {
-      var done = sum(k.q);
+      var done = k.pctMode ? k.q[3] : sum(k.q);   // 百分比指标显示最新一季（Q4）值，不做累加
       var has  = k.q.some(function (v) { return v !== null; });
       var pct  = has ? (done / k.target * 100) : null;
       var col  = pct === null ? C.grey : pct >= 100 ? C.green : pct >= 60 ? C.amber : C.red;
@@ -753,9 +797,12 @@
     if (D.interactions.base && D.interactions.base[0] + D.interactions.base[1] > 0) {
       notes.push(t.n2(D.interactions.total));
     }
-    if (D.bms.value === null) notes.push(t.n3);
+    if (D.bms.value && D.bms.value.some(function (v) { return v !== null; })) notes.push(t.n3);
     if (D.events.duplicates > 0) notes.push(t.n4(D.events.duplicates));
     document.getElementById('note').innerHTML = notes.join('<br>');
+
+    /* ---- PFU 终态（全年） ---- */
+    renderOutcomes('mainOutcomes', D.outcomes.projects, null);
 
     /* ---- 季度收入趋势 ---- */
     if (!trend) trend = echarts.init(document.getElementById('trend'));
@@ -904,6 +951,38 @@
   function pctClass(v) { return v >= 100 ? 'good' : v >= 60 ? 'warn' : 'bad'; }
   function pctTxt(v) { return '<b class="c-' + pctClass(v) + '">' + v.toFixed(0) + '%</b>'; }
 
+  /* PFU 终态卡片渲染：status → 类别 / chip（项目名 + 定案日期） */
+  var OC = [
+    { k:'Won',    cls:'oc-won',    i18n:'ocWon',    icon:'🏆' },
+    { k:'Close',  cls:'oc-close',  i18n:'ocClose',  icon:'❌' },
+    { k:'Cancel', cls:'oc-cancel', i18n:'ocCancel', icon:'🚫' },
+    { k:'Refuse', cls:'oc-refuse', i18n:'ocRefuse', icon:'⛔' }
+  ];
+  function ocChip(p) {
+    var d = p.date ? '<span class="d">' + p.date.slice(5) + '</span>' : '';
+    var r = p.reason ? ' title="' + String(p.reason).replace(/"/g,'&quot;') + '"' : '';
+    return '<span class="oc-chip"' + r + '>' + (p.name || '—') + d + '</span>';
+  }
+  function renderOutcomes(elId, list, quarterFilter) {
+    var t = T(), el = document.getElementById(elId);
+    if (!el || !D.outcomes) return;
+    el.innerHTML = '';
+    OC.forEach(function (o) {
+      var arr = (D.outcomes.projects || []).filter(function (p) {
+        return p.status === o.k && (!quarterFilter || p.quarter === quarterFilter);
+      });
+      var box = document.createElement('div');
+      box.className = 'oc-box ' + o.cls;
+      box.innerHTML =
+        '<div class="oc-hd"><span class="n">' + o.icon + ' ' + t[o.i18n] + '</span>' +
+          '<span class="c">' + arr.length + '</span></div>' +
+        '<div class="oc-list">' +
+          (arr.length ? arr.map(ocChip).join('') : '<span class="oc-empty">—</span>') +
+        '</div>';
+      el.appendChild(box);
+    });
+  }
+
   function qdKpis(i) {
     var t = T(), r = D.revenue, b = D.bids, nc = D.newContacts, ev = D.events, it = D.interactions;
     return [
@@ -911,7 +990,7 @@
       { k:t.kB,   v:b.B[i],           tgt:b.targetB/4,       u:t.qd.unitPcs },
       { k:t.kC,   v:nc.quarterly[i],  tgt:nc.target/4,       u:t.qd.unitPpl },
       { k:t.kE,   v:ev.quarterly[i],  tgt:ev.target/4,       u:t.qd.unitEv },
-      { k:t.kBms, v:null,             tgt:null,              u:t.qd.unitPcs },
+      { k:t.kBms, v:D.bms.value ? D.bms.value[i] : null, tgt:D.bms.target, u:'%' },
       { k:t.kI,   v:it.quarterly[i],  tgt:it.target/4,       u:t.qd.unitTimes }
     ];
   }
@@ -926,6 +1005,7 @@
     document.getElementById('qdDetailTitle').innerHTML = qd.detail + '<em>' + qd.detailSub + '</em>';
     document.getElementById('qdMonthTitle').innerHTML = qd.month + '<em>' + qd.monthSub + '</em>';
     document.getElementById('qdDealsTitle').innerHTML = qd.deals + '<em>' + qd.dealsSub + '</em>';
+    document.getElementById('qdOutcomeTitle').textContent = t.outcome + ' · ' + QN[i];
 
     var K = qdKpis(i);
     var pcts = K.map(function (x) { return x.tgt ? x.v / x.tgt * 100 : 0; });
@@ -967,7 +1047,9 @@
           formatter:function (p) { return p.value.toFixed(0) + '%'; } },
         markLine: { silent:true, symbol:'none', data:[{ xAxis:100,
           lineStyle:{ color:'rgba(255,179,64,.7)', type:'dashed', width:1.5 },
-          label:{ formatter:'100%', color:'#ffb340', fontSize:10 } }] }
+          /* insideEndTop：把标签锚点从竖线顶端移到网格内侧，避免被 grid.top 裁掉半个字 */
+          label:{ formatter:'100%', color:'#ffb340', fontSize:10,
+            position:'insideEndTop', distance:4 } }] }
       }]
     }, true);
 
@@ -1044,6 +1126,14 @@
       '<div class="qd-ins-title"><div class="q">' + QN[i] + '</div><div class="n">' + qd.insName[i] + '</div></div>' +
       '<div class="qd-ins-body">' + qd.insBody[i] + '</div>' +
       '<div class="qd-ins-tags">' + tags.join('') + '</div>';
+
+    /* 本季 PFU 终态 */
+    renderOutcomes('qdOutcomes', D.outcomes.projects, QN[i]);
+
+    /* 布局收尾：终态 chip 写入后会挤压 .qd-main，必须在 DOM 稳定后让图表重算尺寸，
+       否则 canvas 停留在初次初始化的高度（273px）溢出面板（实测面板仅 231px） */
+    qdAchChart.resize();
+    qdMonthChart.resize();
   }
 
   function setQuery(q) {

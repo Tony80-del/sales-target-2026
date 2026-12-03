@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-03 09:49:16",
+    "generatedAt": "2026-12-03 10:49:58",
     "year": 2026,
     "source": "BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
     "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
@@ -124,7 +124,116 @@
       0
     ],
     "targetA": 16,
-    "targetB": 16
+    "targetB": 16,
+    "detail": {
+      "A": {
+        "Q1": [
+          {
+            "name": "GHHY",
+            "customer": "GHN Hưng Yên",
+            "start": "2026-01-01",
+            "amount": 150.0,
+            "pic": "LONG, QIAOWU",
+            "stage": "Bidding / 投标中"
+          },
+          {
+            "name": "SB LMX",
+            "customer": "Sembcorp LMX",
+            "start": "2026-01-14",
+            "amount": 870.0,
+            "pic": "Huong",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q2": [
+          {
+            "name": "Firewall System",
+            "customer": "Sembcorp VSIP3 SMS",
+            "start": "2026-04-20",
+            "amount": 2.9,
+            "pic": "Tony",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q3": [
+          {
+            "name": "TDF-P2",
+            "customer": "Tran Duc",
+            "start": "2026-09-09",
+            "amount": 523.0,
+            "pic": "Vu",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q4": [
+          {
+            "name": "Dong Nam Warehouse",
+            "customer": "VRG",
+            "start": "2026-10-01",
+            "amount": 220.0,
+            "pic": "Vu",
+            "stage": "Bidding / 投标中"
+          },
+          {
+            "name": "HLF",
+            "customer": "HaLan Fertilizer",
+            "start": "2026-10-06",
+            "amount": null,
+            "pic": "",
+            "stage": "Bidding"
+          }
+        ]
+      },
+      "B": {
+        "Q1": [
+          {
+            "name": "HP-VSIP3",
+            "customer": "HERCHANG PLASTIC INDUSTRY INTERNATIONAL CO. LTD",
+            "start": "2026-01-08",
+            "amount": 88.7,
+            "pic": "Luo Yu Sheng",
+            "stage": "Bidding / 投标中"
+          },
+          {
+            "name": "PROMEA - Leveling  Pkg",
+            "customer": "PROMEA BIOPHARMACEUTICALS",
+            "start": "2026-03-03",
+            "amount": 20.0,
+            "pic": "Ms. Jyothi",
+            "stage": "Bidding / 投标中"
+          },
+          {
+            "name": "Gainwell Phase 2",
+            "customer": "Gainwell",
+            "start": "2026-03-05",
+            "amount": 333.0,
+            "pic": "Frankly Wu",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q2": [
+          {
+            "name": "CTP- NT",
+            "customer": "CTP",
+            "start": "2026-05-20",
+            "amount": null,
+            "pic": "Huong & Tony",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q3": [
+          {
+            "name": "Okia-Lg",
+            "customer": "Okia Optical co.Ltd",
+            "start": "2026-09-22",
+            "amount": 69.0,
+            "pic": "Tony",
+            "stage": "Bidding / 投标中"
+          }
+        ],
+        "Q4": []
+      }
+    }
   },
   "outcomes": {
     "quarterly": {

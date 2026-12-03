@@ -283,6 +283,7 @@ def calc_bids(data):
     """投标：跟 v2 同口径 —— 2026 年内起始、stageContent 含 Bidding/投标中，按 category A/B 分。"""
     q = {x: [0, 0] for x in QN}          # 跟 v2 一致：只数真正进入投标的
     q_all = {x: [0, 0] for x in QN}      # 保留：所有 2026 年内起始（含 Follow-up/Potential），供参考
+    detail = {c: {x: [] for x in QN} for c in ("A", "B")}  # KPI 卡点击明细（口径与计数完全一致）
     for b in as_list(data.get("bids")):
         m = month_of(b.get("startDate"))
         if m is None:
@@ -296,11 +297,20 @@ def calc_bids(data):
         stage = str(b.get("stageContent") or "").lower()
         if any(x in stage for x in BID_REQUIRED_STAGE):
             q[qn][idx] += 1
+            detail[cat][qn].append({
+                "name": str(b.get("projectName") or "").strip(),
+                "customer": str(b.get("customerName") or "").strip(),
+                "start": str(b.get("startDate") or "").strip(),
+                "amount": parse_amount(b.get("estimatedValue")),
+                "pic": str(b.get("personInCharge") or "").strip(),
+                "stage": str(b.get("stageContent") or "").strip(),
+            })
 
     return {
         "A": [q[x][0] for x in QN], "B": [q[x][1] for x in QN],
         "A_all": [q_all[x][0] for x in QN], "B_all": [q_all[x][1] for x in QN],
         "targetA": TARGETS["bidA"], "targetB": TARGETS["bidB"],
+        "detail": detail,
     }
 
 
@@ -491,14 +501,14 @@ def pick_latest_raw(raw_dir):
 def stamp_html(proj, version):
     """给引用快照 JS 的 <script src> 加内容版本号，彻底绕开浏览器缓存。
 
-    每次重建快照后用快照 JS 内容的 sha256 前 8 位作为 ?v=，写回 index.html 与
-    q-compare-demo.html。内容不变版本号不变（无无谓 diff）；内容一变版本号就变，
+    每次重建快照后用快照 JS 内容的 sha256 前 8 位作为 ?v=，写回 index.html。
+    内容不变版本号不变（无无谓 diff）；内容一变版本号就变，
     浏览器立刻重新拉取，不再需要手动改日期或强刷。
     """
     import re
     pat = re.compile(r'(<script src="data/sales-target-2026\.js)(\?v=[^"]+)?(")', re.I)
     changed = []
-    for name in ("index.html", "q-compare-demo.html"):
+    for name in ("index.html",):
         path = os.path.join(proj, name)
         if not os.path.exists(path):
             continue

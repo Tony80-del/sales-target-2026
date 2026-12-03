@@ -44,6 +44,10 @@
   .sub { font-size:14px; color:#5f7d9c; margin-top:7px; letter-spacing:1.2px; }
   .hdr-right { text-align:right; font-size:13px; color:#5f7d9c; line-height:1.8; }
   .hdr-right b { color:#8fb8d8; font-weight:500; }
+  .sync-badge { display:inline-block; padding:1px 9px; border-radius:9px; font-size:12px;
+    letter-spacing:.5px; background:rgba(37,208,122,.12); color:#25d07a; border:1px solid rgba(37,208,122,.35); }
+  .sync-badge.off { background:rgba(255,179,64,.10); color:#ffb340; border-color:rgba(255,179,64,.32); }
+  .sync-badge.load { background:rgba(0,212,255,.10); color:#00d4ff; border-color:rgba(0,212,255,.32); }
 
   /* ---------- 语言切换 ---------- */
   .lang-switch {
@@ -311,6 +315,47 @@
     border-left:2px solid #4f6d8a; color:#7fa8c8; }
   .qd-tag.good { border-left-color:#25d07a; } .qd-tag.bad { border-left-color:#ff5f6d; } .qd-tag.warn { border-left-color:#ffb340; }
 
+  /* ---------- Bids A/B 明细弹窗 ---------- */
+  .qd-kpi[data-bid] { cursor:pointer; }
+  .qd-kpi[data-bid]:hover { border-top-color:#22d3ee; box-shadow:0 0 0 1px rgba(34,211,238,.35),0 8px 24px rgba(0,0,0,.45); }
+  .qd-kpi[data-bid="B"]:hover { border-top-color:#a78bfa; box-shadow:0 0 0 1px rgba(167,139,250,.35),0 8px 24px rgba(0,0,0,.45); }
+  .qd-kpi[data-bid]::after { content:'▸'; float:right; color:#3f5a75; font-size:12px; }
+  .qd-kpi[data-bid]:hover::after { color:#22d3ee; }
+  .qd-kpi[data-bid="B"]:hover::after { color:#a78bfa; }
+  .bpop-mask { position:fixed; inset:0; z-index:200;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(2,7,15,0); backdrop-filter:blur(0px);
+    opacity:0; visibility:hidden;
+    transition:opacity .24s ease, background .24s ease,
+               backdrop-filter .24s ease, visibility 0s linear .30s; }
+  .bpop-mask.on { opacity:1; visibility:visible; background:rgba(2,7,15,.80); backdrop-filter:blur(3px);
+    transition:opacity .24s ease, background .24s ease, backdrop-filter .24s ease, visibility 0s; }
+  .bpop-box { position:relative; width:min(720px,90vw); max-height:74vh; overflow:auto; background:#0b1728;
+    border:1px solid #1d3550; border-top:3px solid var(--bc,#22d3ee); border-radius:12px;
+    padding:18px 20px; box-shadow:0 18px 56px rgba(0,0,0,.72);
+    transform:translateY(16px) scale(.94); opacity:0;
+    transition:transform .34s cubic-bezier(.22,.92,.28,1.18), opacity .22s ease; }
+  .bpop-mask.on .bpop-box { transform:translateY(0) scale(1); opacity:1; }
+  .bpop-x { position:absolute; right:16px; top:13px; cursor:pointer; color:#7f9bb8; border:none;
+    background:none; font-size:22px; line-height:1; }
+  .bpop-x:hover { color:#fff; }
+  .bpop-box h2 { margin:0; font-size:17px; color:#e6f1fb; }
+  .bpop-sub { color:#7f9bb8; font-size:11px; margin:4px 0 13px; }
+  .bpop-tbl { width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+  .bpop-tbl th { text-align:left; color:#8fb4d4; font-weight:600; padding:7px 6px;
+    border-bottom:1px solid #24405f; white-space:nowrap; }
+  .bpop-tbl td { padding:7px 6px; border-bottom:1px solid #16283c; vertical-align:middle;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bpop-tbl tr:hover td { background:#102036; }
+  .bpop-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bpop-tbl td.amt { color:#fbbf24; font-weight:700; }
+  .bpop-tbl td.stg { font-size:10px; color:#9dc6e6; background:#17324a; border:1px solid #2b5473;
+    border-radius:8px; padding:2px 6px; white-space:nowrap; }
+  .bpop-tbl td.empty { text-align:center; color:#7f9bb8; padding:22px; }
+  .bpop-foot { display:flex; justify-content:space-between; align-items:center; margin-top:12px;
+    padding-top:10px; border-top:1px solid #24405f; font-size:12px; color:#7f9bb8; }
+  .bpop-foot b { color:#fbbf24; font-size:15px; }
+
   /* ---------- 错误兜底 ---------- */
   #err {
     position:fixed; inset:0; display:none;
@@ -335,7 +380,8 @@
         <button type="button" data-lang="en">EN</button>
         <button type="button" data-lang="vi">VI</button>
       </div>
-      <div><span id="lblSrc">—</span> <b id="src">—</b><br>
+      <div><span id="syncBadge" class="sync-badge">↻ …</span><br>
+        <span id="lblSrc">—</span> <b id="src">—</b><br>
         <span id="lblGen">—</span> <b id="gen">—</b></div>
     </div>
   </header>
@@ -431,8 +477,26 @@
   </div>
 </div>
 
+<!-- Bids A/B KPI 明细弹窗（季度详情页点击 A/B 卡触发） -->
+<div class="bpop-mask" id="bpopMask">
+  <div class="bpop-box" id="bpopBox">
+    <button class="bpop-x" id="bpopX" title="Close">×</button>
+    <h2 id="bpopTitle">—</h2>
+    <div class="bpop-sub" id="bpopSub">—</div>
+    <table class="bpop-tbl">
+      <thead><tr>
+        <th id="bth1" style="width:4%">#</th><th id="bth2" style="width:19%">—</th><th id="bth3" style="width:22%">—</th>
+        <th id="bth4" style="width:12%">—</th><th id="bth5" style="width:12%">—</th><th id="bth6" style="width:16%">—</th><th id="bth7" style="width:15%">—</th>
+      </tr></thead>
+      <tbody id="bpopBody"></tbody>
+    </table>
+    <div class="bpop-foot"><span id="bpopLeft">—</span><span id="bpopRight">—</span></div>
+  </div>
+</div>
+
 <!-- 快照由 tools/build_snapshot.py 生成；用 JS 包装而非 fetch，file:// 双击可用 -->
-<script src="data/sales-target-2026.js?v=0d6c927c"></script>
+<script src="lib/live-sync.js"></script>
+<script src="data/sales-target-2026.js?v=0cade709"></script>
 <script>
 (function () {
   'use strict';
@@ -459,6 +523,7 @@
       rule:       '口径',
       ruleText:   '收入归季 计划日 → 实际中标日 → 投标起始日（三级兜底）　·　投标 2026 年内起始，排除已取消',
       readonly:   '数据只读 · 单向快照',
+      syncLive:   '● 已同步', syncSnap: '○ 离线快照', syncLoad: '↻ 同步中…',
       outcome:    '项目终态 · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
       ocWon: '中标', ocClose: '关闭', ocCancel: '取消', ocRefuse: '拒绝',
       // KPI 名称与单位
@@ -504,6 +569,13 @@
         dealName: '项目', dealDate: '日期', dealAmtCol: '金额', dealVia: '归季依据',
         amountNA: '金额未填',
         viaTarget: '计划日', viaResult: '中标日', viaBid: '投标起始',
+        bidpop: {
+          titleA: '投标 A · 公司 — Q 明细', titleB: '投标 B · 业务部 — Q 明细',
+          subA: '条计入 Q 季度 KPI 的项目 · 2026 年投标中', subB: '条计入 Q 季度 KPI 的项目 · 2026 年投标中',
+          cols: ['#','项目名','客户','起始日','预估额','负责人','阶段'],
+          count: '共', rows: '条', pipeline: 'Pipeline 合计', noAmt: '—',
+          empty: '本季度无计入项目', clickHint: '点击看明细'
+        },
         insName: ['播种季','补录爆发','单笔撑场','收官疲软'],
         insBody: [
           '投标满额（A 4/4、B 7/4），新客 22 家 —— 但收入为 <b>0</b>。典型的只投入、未收获。',
@@ -532,6 +604,7 @@
       rule:       'Rule',
       ruleText:   'Revenue quarter by plan date → actual won date → bid start date (3-level fallback) · Bids starting in 2026, excluding cancelled',
       readonly:   'Read-only · One-way snapshot',
+      syncLive:   '● Live', syncSnap: '○ Offline snapshot', syncLoad: '↻ Syncing…',
       outcome:    'Project Outcomes · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
       ocWon: 'Won', ocClose: 'Close', ocCancel: 'Cancel', ocRefuse: 'Refuse',
       kA: 'Bids A · Company',   uA: '',
@@ -570,6 +643,13 @@
         dealName: 'Project', dealDate: 'Date', dealAmtCol: 'Amount', dealVia: 'Quarter by',
         amountNA: 'N/A',
         viaTarget: 'plan date', viaResult: 'won date', viaBid: 'bid start',
+        bidpop: {
+          titleA: 'Bids A · Company — Q detail', titleB: 'Bids B · Sales — Q detail',
+          subA: 'projects counted toward the Q KPI · 2026 Bidding', subB: 'projects counted toward the Q KPI · 2026 Bidding',
+          cols: ['#','Project','Customer','Start date','Est. value','PIC','Stage'],
+          count: '', rows: 'projects', pipeline: 'Pipeline total', noAmt: '—',
+          empty: 'No counted projects this quarter', clickHint: 'click for detail'
+        },
         insName: ['Seeding','Backfill Surge','Single Deal','Weak Finish'],
         insBody: [
           'Full bidding (A 4/4, B 7/4), 22 new contacts — but revenue is <b>0</b>. All investment, no harvest yet.',
@@ -598,6 +678,7 @@
       rule:       'Quy tắc',
       ruleText:   'Chia quý doanh thu: ngày kế hoạch → ngày thắng thầu thực tế → ngày bắt đầu đấu thầu (dự phòng 3 cấp) · Thầu bắt đầu trong 2026, loại trừ đã hủy',
       readonly:   'Chỉ đọc · Ảnh chụp một chiều',
+      syncLive:   '● Đã đồng bộ', syncSnap: '○ Ảnh ngoại tuyến', syncLoad: '↻ Đang đồng bộ…',
       outcome:    'Kết quả dự án · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
       ocWon: 'Thắng', ocClose: 'Đóng', ocCancel: 'Hủy', ocRefuse: 'Từ chối',
       kA: 'Thầu A · Công ty',      uA: ' gói',
@@ -636,6 +717,13 @@
         dealName: 'Dự án', dealDate: 'Ngày', dealAmtCol: 'Số tiền', dealVia: 'Chia quý',
         amountNA: 'Chưa có số tiền',
         viaTarget: 'ngày kế hoạch', viaResult: 'ngày thắng', viaBid: 'ngày bắt đầu thầu',
+        bidpop: {
+          titleA: 'Thầu A · Công ty — chi tiết Q', titleB: 'Thầu B · Kinh doanh — chi tiết Q',
+          subA: 'dự án được tính vào KPI quý Q · thầu năm 2026', subB: 'dự án được tính vào KPI quý Q · thầu năm 2026',
+          cols: ['#','Dự án','Khách hàng','Ngày bắt đầu','Giá trị','PIC','Giai đoạn'],
+          count: '', rows: 'dự án', pipeline: 'Tổng pipeline', noAmt: '—',
+          empty: 'Không có dự án được tính trong quý này', clickHint: 'nhấn xem chi tiết'
+        },
         insName: ['Gieo mầm','Bùng nổ nhập bù','Một thương vụ','Kết thúc yếu'],
         insBody: [
           'Đấu thầu đầy đủ (A 4/4, B 7/4), 22 khách mới — nhưng doanh thu bằng <b>0</b>. Chỉ đầu tư, chưa thu hoạch.',
@@ -947,6 +1035,7 @@
   var QMONTH = [[1,2,3],[4,5,6],[7,8,9],[10,11,12]];
   var qdAchChart = null, qdMonthChart = null;
   var qdOpen = false, qdIdx = 0, flippingCard = null;
+  var bpopOpen = false;
 
   function pctClass(v) { return v >= 100 ? 'good' : v >= 60 ? 'warn' : 'bad'; }
   function pctTxt(v) { return '<b class="c-' + pctClass(v) + '">' + v.toFixed(0) + '%</b>'; }
@@ -1017,6 +1106,7 @@
       var pc = x.tgt === null ? 'na' : pctClass(pcts[idx]);
       var d = document.createElement('div');
       d.className = 'qd-kpi ' + pc;
+      if (idx === 0 || idx === 1) { d.setAttribute('data-bid', idx === 0 ? 'A' : 'B'); }
       d.innerHTML =
         '<div class="qd-kn">' + x.k + '</div>' +
         '<div class="qd-kv">' + (x.v === null ? '—' : fmt(x.v, 0)) +
@@ -1183,6 +1273,7 @@
 
   function closeQDetail() {
     if (!qdOpen) return;
+    closeBidPopup();
     qdOpen = false;
     setQuery(null);
     var qd = document.getElementById('qdetail');
@@ -1197,6 +1288,66 @@
       window.setTimeout(function () { c.classList.remove('unflipping'); }, 620);
     }
   }
+
+  /* ---- Bids A/B KPI 明细弹窗 ---- */
+  function openBidPopup(cat) {
+    if (!qdOpen || !D.bids || !D.bids.detail) return;
+    var t = T(), bp = t.qd.bidpop, qi = qdIdx;
+    var list = D.bids.detail[cat][QN[qi]] || [];
+    var isA = cat === 'A';
+    var mask = document.getElementById('bpopMask');
+    var box = document.getElementById('bpopBox');
+    box.style.setProperty('--bc', isA ? '#22d3ee' : '#a78bfa');
+    document.getElementById('bpopTitle').textContent =
+      (isA ? bp.titleA : bp.titleB).replace('Q', QN[qi]);
+    document.getElementById('bpopSub').textContent =
+      list.length + ' ' + bp.subA;
+    for (var c = 1; c <= 7; c++) {
+      document.getElementById('bth' + c).textContent = bp.cols[c - 1];
+    }
+    var tb = document.getElementById('bpopBody');
+    tb.innerHTML = '';
+    if (!list.length) {
+      var tr0 = document.createElement('tr');
+      tr0.innerHTML = '<td colspan="7" class="empty">' + bp.empty + '</td>';
+      tb.appendChild(tr0);
+    }
+    list.forEach(function (p, i) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + (i + 1) + '</td>' +
+        '<td><b>' + esc(p.name) + '</b></td>' +
+        '<td>' + esc(p.customer) + '</td>' +
+        '<td>' + esc(p.start) + '</td>' +
+        '<td class="num amt">' + (p.amount === null ? bp.noAmt : p.amount.toFixed(1) + ' B') + '</td>' +
+        '<td>' + esc(p.pic) + '</td>' +
+        '<td><span class="stg">' + esc(p.stage) + '</span></td>';
+      tb.appendChild(tr);
+    });
+    var sum = list.reduce(function (s, p) { return s + (p.amount || 0); }, 0);
+    document.getElementById('bpopLeft').textContent = bp.count + ' ' + list.length + ' ' + bp.rows;
+    document.getElementById('bpopRight').innerHTML = bp.pipeline + ' <b>' + sum.toFixed(1) + ' B</b>';
+    mask.classList.add('on');
+    bpopOpen = true;
+  }
+  function closeBidPopup() {
+    if (!bpopOpen) return;
+    document.getElementById('bpopMask').classList.remove('on');
+    bpopOpen = false;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  document.getElementById('qdKpis').addEventListener('click', function (e) {
+    var k = e.target.closest ? e.target.closest('[data-bid]') : null;
+    if (k) openBidPopup(k.getAttribute('data-bid'));
+  });
+  document.getElementById('bpopX').addEventListener('click', closeBidPopup);
+  document.getElementById('bpopMask').addEventListener('click', function (e) {
+    if (e.target === document.getElementById('bpopMask')) closeBidPopup();
+  });
 
   /* ===================================================================
      语言切换
@@ -1215,6 +1366,7 @@
     markSwitch();
     render();
     if (qdOpen) renderQDetail(qdIdx);
+    paintSyncBadge();
   }
 
   document.getElementById('langSwitch').addEventListener('click', function (e) {
@@ -1232,7 +1384,11 @@
     if (e.key === '1') setLang('zh');
     else if (e.key === '2') setLang('en');
     else if (e.key === '3') setLang('vi');
-    else if (e.key === 'Escape' && qdOpen) closeQDetail();
+    else if (e.key === 'Escape') {
+      /* Esc 优先级：先关明细弹窗，再翻回主页 */
+      if (bpopOpen) closeBidPopup();
+      else if (qdOpen) closeQDetail();
+    }
   });
 
   /* ===================================================================
@@ -1247,6 +1403,44 @@
   markSwitch();
   render();
   fit();
+
+  /* ===================================================================
+     实时同步：快照秒开 → 后台静默拉 BMS v2 云端（mgd-bms-v2）覆盖
+     只改本地数据对象 D，不动 v2。离线/失败则保留快照并显示角标。
+     =================================================================== */
+  var syncState = 'snap';   // snap | load | live | off
+  var syncTime = '';
+  function paintSyncBadge() {
+    var el = document.getElementById('syncBadge');
+    if (!el) return;
+    var t = I18N[LANG];
+    el.className = 'sync-badge' + (syncState === 'off' ? ' off' : syncState === 'load' ? ' load' : '');
+    var txt = syncState === 'live' ? t.syncLive : syncState === 'load' ? t.syncLoad
+            : syncState === 'off' ? t.syncSnap : t.syncSnap;
+    el.textContent = txt + (syncTime && syncState === 'live' ? ' ' + syncTime : '');
+  }
+  paintSyncBadge();
+
+  function applyLive(liveData) {
+    D = liveData;
+    render();
+    /* 详情页开着就原地重绘（不重播翻牌动画） */
+    if (qdOpen) renderQDetail(qdIdx);
+    var now = new Date();
+    syncTime = ('0'+now.getHours()).slice(-2) + ':' + ('0'+now.getMinutes()).slice(-2);
+    syncState = 'live';
+    paintSyncBadge();
+  }
+  if (window.__salesLive && window.__salesLive.fetchLive) {
+    syncState = 'load'; paintSyncBadge();
+    window.__salesLive.fetchLive().then(applyLive).catch(function (e) {
+      syncState = 'off'; paintSyncBadge();
+      var sb = document.getElementById('syncBadge');
+      if (sb) sb.title = 'Live sync failed: ' + (e && e.message ? e.message : e);
+    });
+  } else {
+    syncState = 'off'; paintSyncBadge();
+  }
 
   /* ?q=Qn 直达：打开即翻到对应季分析态 */
   var qm = /[?&]q=(Q[1-4])\b/i.exec(window.location.search || '');

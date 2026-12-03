@@ -39,12 +39,22 @@ TARGETS = {
     "interactions": 600,
 }
 
+# 互动基数：follow v2 Summary 页口径（index.html:3760: 125 + projInteractCount）
+# v2 写死 +125 且无季度归属；Tony 决定把它拆进 Q1/Q2（Q1=63、Q2=62，合计 125），
+# Q3/Q4 仍按真实 interactionDate 归季统计。改这里要同步改 index.html 的注脚。
+INTERACTION_BASE = [63, 62, 0, 0]
+
+# MGD BMS System 百分比：Tony 2026-12-02 拍板手动录入，Q1/Q2 沿用 v2 demo 原值，Q3/Q4 用 Tony 给的值
+# 线上/大屏均无真实数据源（v2 index.html:1710 写死 {Q1:25,Q2:10}，无 syncBms 函数）
+BMS_QUARTERLY = [25, 10, 70, 95]
+
 # 收入归季：计划日 → 实际中标日 → 投标起始日（三级兜底）
 # 修复 v2 的 bug：v2 只用计划日 + 投标起始日，导致 TAVADA PHARMA 119.5B 被丢弃
 REVENUE_QUARTER_FALLBACK = ("target", "result.date", "bid.startDate")
 
-# 投标口径：全部 2026 年内起始，排除已取消
-BID_EXCLUDE_STAGE = ("cancelled", "已取消", "canceled")
+# 投标口径：Tony 2026-12-02 定，跟 v2 完全一致 —— 只数 stageContent 含 Bidding/投标中 的
+# （v2 index.html:2605：sc.indexOf('Bidding')>-1 || sc.indexOf('投标中')>-1）
+BID_REQUIRED_STAGE = ("bidding", "投标中")
 
 MONTH_MAP = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
@@ -173,6 +183,23 @@ def dig(obj, dotted):
     return cur
 
 
+def iso_date(text, year=YEAR):
+    """把 PFU result.date（'18 Sep 2026 · 16:20' / '2026-09-18'）解析成 YYYY-MM-DD。"""
+    if text is None:
+        return None
+    s = str(text).split("·")[0].strip()
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+    if m:
+        return s if int(m.group(1)) == year else None
+    m = re.match(r"^(\d{1,2})\s+([A-Za-z]{3,})\.?\s*(\d{4})?$", s)
+    if m:
+        mo = MONTH_MAP.get(m.group(2).lower()[:3]) or MONTH_MAP.get(m.group(2).lower()[:4])
+        y = int(m.group(3)) if m.group(3) else year
+        if mo and y == year:
+            return "%04d-%02d-%02d" % (y, mo, int(m.group(1)))
+    return None
+
+
 def norm_category(v):
     c = str(v or "").strip().upper()
     return c if c in ("A", "B") else None
@@ -253,9 +280,9 @@ def calc_revenue(data):
 
 
 def calc_bids(data):
-    """投标：2026 年内起始，按 category A/B 分，排除已取消。"""
-    q = {x: [0, 0] for x in QN}
-    q_all = {x: [0, 0] for x in QN}
+    """投标：跟 v2 同口径 —— 2026 年内起始、stageContent 含 Bidding/投标中，按 category A/B 分。"""
+    q = {x: [0, 0] for x in QN}          # 跟 v2 一致：只数真正进入投标的
+    q_all = {x: [0, 0] for x in QN}      # 保留：所有 2026 年内起始（含 Follow-up/Potential），供参考
     for b in as_list(data.get("bids")):
         m = month_of(b.get("startDate"))
         if m is None:
@@ -267,7 +294,7 @@ def calc_bids(data):
         qn = quarter_of(m)
         q_all[qn][idx] += 1
         stage = str(b.get("stageContent") or "").lower()
-        if not any(x in stage for x in BID_EXCLUDE_STAGE):
+        if any(x in stage for x in BID_REQUIRED_STAGE):
             q[qn][idx] += 1
 
     return {
@@ -336,12 +363,79 @@ def calc_interactions(data):
             n = 0
         q[qn] += n
         recs[qn] += 1
+    # 加上 v2 Summary 页的硬编码基数（拆进 Q1/Q2）
+    for i in range(4):
+        q[QN[i]] += INTERACTION_BASE[i]
     return {
         "quarterly": [q[x] for x in QN],
         "records": [recs[x] for x in QN],
+        "base": INTERACTION_BASE[:],
         "total": sum(q.values()),
         "target": TARGETS["interactions"],
         "pct": round(sum(q.values()) / TARGETS["interactions"] * 100, 1),
+    }
+
+
+def calc_outcomes(data):
+    """PFU 终态（Tony 2026-12-02 定：PFU 是项目生命周期唯一真相源）。
+
+    终态四种：Won 中标 / Lost→Close 关闭 / Cancelled→Cancel 取消 / Refused→Refuse 拒绝(我方不做)。
+    日期 = result.date（可手填，默认当天；enteredAt 是审计时刻，不参与归季）。
+    关联：优先 bidRef（稳定 ID），回退 filledFromBid，再回退项目名去 bids 里找 category。
+    """
+    bids = as_list(data.get("bids"))
+    by_id = {}
+    by_name = {}
+    for b in bids:
+        bid_id = str(b.get("id") or "").strip()
+        name = str(b.get("projectName") or b.get("customerName") or "").strip()
+        if bid_id:
+            by_id[bid_id] = b
+        if name:
+            by_name[name] = b
+
+    STATUS_MAP = {
+        "won": "Won", "lost": "Close", "closed": "Close",
+        "cancelled": "Cancel", "canceled": "Cancel", "refused": "Refuse",
+    }
+    quarters = {s: [0, 0, 0, 0] for s in ("Won", "Close", "Cancel", "Refuse")}
+    projects = []
+
+    for p in as_list(data.get("projectTracking")):
+        res = p.get("result") or {}
+        st = STATUS_MAP.get(str(res.get("status") or "").strip().lower())
+        if not st:
+            continue
+        iso = iso_date(res.get("date"))
+        mo = month_of(iso) if iso else None
+        qn = quarter_of(mo)
+
+        # 关联 bid → category
+        bid_ref = str(p.get("bidRef") or "").strip()
+        filled = str(p.get("filledFromBid") or "").strip()
+        name = str(p.get("name") or "").strip()
+        bid = by_id.get(bid_ref) or by_name.get(filled) or by_name.get(name) or {}
+        cat = norm_category(bid.get("category"))
+
+        if qn:
+            quarters[st][QN.index(qn)] += 1
+        projects.append({
+            "name": name,
+            "status": st,
+            "date": iso,
+            "quarter": qn,
+            "category": cat,
+            "reason": str(res.get("reason") or "").strip() or None,
+            "enteredAt": res.get("enteredAt") or None,
+        })
+
+    projects.sort(key=lambda x: (x["date"] or "", x["name"]), reverse=True)
+    return {
+        "quarterly": quarters,
+        "total": {s: sum(quarters[s]) for s in quarters},
+        "projects": projects,
+        "byQuarter": {q: [p for p in projects if p["quarter"] == q] for q in QN},
+        "note": "PFU final result（Won/Close/Cancel/Refuse），按 result.date 归季；bidRef→filledFromBid→项目名 关联 bid 取 category",
     }
 
 
@@ -354,6 +448,7 @@ def build_snapshot(data, source_path):
     contacts = calc_new_contacts(data)
     events = calc_events(data)
     inter = calc_interactions(data)
+    outcomes = calc_outcomes(data)
 
     return {
         "meta": {
@@ -370,16 +465,20 @@ def build_snapshot(data, source_path):
             },
             "rules": {
                 "revenueQuarter": " → ".join(REVENUE_QUARTER_FALLBACK),
-                "bidFilter": "2026 年内起始，排除已取消",
-                "interactions": "按 interactionDate 归季，累加 interactionCount",
+                "bidFilter": "跟 v2 一致：2026 年内起始 + stageContent 含 Bidding/投标中（A_all/B_all 保留全部起始投标供参考）",
+                "outcomes": "PFU 终态是项目生命周期唯一真相源（Tony 2026-12-02 定）：Won/Close(Cancelled→Lost)/Cancel/Refuse 四类，按 result.date 归季",
+                "interactions": "按 interactionDate 归季，累加 interactionCount + 基数125(Q1=63,Q2=62)，follow v2 Summary",
+                "bms": "Tony 手动录入 Q1=25/Q2=10/Q3=70/Q4=95（无真实数据源）",
             },
         },
         "revenue": revenue,
         "bids": bids,
+        "outcomes": outcomes,
         "newContacts": contacts,
         "events": events,
         "interactions": inter,
-        "bms": {"target": TARGETS["bms"], "value": None, "note": "百分比指标，口径待定"},
+        "bms": {"target": TARGETS["bms"], "value": BMS_QUARTERLY[:],
+                "note": "Tony 2026-12-02 手动录入 Q1=25/Q2=10/Q3=70/Q4=95（无真实数据源）"},
     }
 
 
@@ -387,6 +486,30 @@ def pick_latest_raw(raw_dir):
     files = sorted(glob.glob(os.path.join(raw_dir, "BMS_Full_Backup_*.json")),
                    key=os.path.getmtime, reverse=True)
     return files[0] if files else None
+
+
+def stamp_html(proj, version):
+    """给引用快照 JS 的 <script src> 加内容版本号，彻底绕开浏览器缓存。
+
+    每次重建快照后用快照 JS 内容的 sha256 前 8 位作为 ?v=，写回 index.html 与
+    q-compare-demo.html。内容不变版本号不变（无无谓 diff）；内容一变版本号就变，
+    浏览器立刻重新拉取，不再需要手动改日期或强刷。
+    """
+    import re
+    pat = re.compile(r'(<script src="data/sales-target-2026\.js)(\?v=[^"]+)?(")', re.I)
+    changed = []
+    for name in ("index.html", "q-compare-demo.html"):
+        path = os.path.join(proj, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        new, n = pat.subn(r'\g<1>?v=' + version + r'\g<3>', text)
+        if n and new != text:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            changed.append("%s (%d ref)" % (name, n))
+    return changed
 
 
 def main():
@@ -416,9 +539,16 @@ def main():
         json.dump(snap, f, ensure_ascii=False, separators=(",", ":"))
         f.write(";\n")
 
+    # 内容哈希版本号 -> 写回 HTML 的 <script src>，彻底绕开浏览器缓存
+    import hashlib
+    with open(out_js, "rb") as f:
+        version = hashlib.sha256(f.read()).hexdigest()[:8]
+    stamped = stamp_html(proj, version)
+
     r = snap["revenue"]
     print("source  :", os.path.basename(src))
     print("output  :", out_json)
+    print("cache v :", version, ("stamped " + ", ".join(stamped)) if stamped else "(already current)")
     print("revenue : %.1f B / %.0f B  (%.1f%%)  缺口 %.1f B"
           % (r["total"], r["target"], r["pct"], r["gap"]))
     print("quarter :", "  ".join("%s=%.1f" % (QN[i], r["quarterly"][i]) for i in range(4)))
@@ -426,6 +556,10 @@ def main():
     if r["dropped"]:
         print("DROPPED :", [d["name"] for d in r["dropped"]])
     print("bids    : A %s  B %s" % (snap["bids"]["A"], snap["bids"]["B"]))
+    oc = snap["outcomes"]
+    print("PFU out : Won %s  Close %s  Cancel %s  Refuse %s"
+          % (oc["quarterly"]["Won"], oc["quarterly"]["Close"],
+             oc["quarterly"]["Cancel"], oc["quarterly"]["Refuse"]))
     print("contacts: %s  total %d" % (snap["newContacts"]["quarterly"], snap["newContacts"]["total"]))
     print("events  : %s  total %d" % (snap["events"]["quarterly"], snap["events"]["total"]))
     print("interact: %s  total %d" % (snap["interactions"]["quarterly"], snap["interactions"]["total"]))
