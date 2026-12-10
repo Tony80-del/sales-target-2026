@@ -44,10 +44,14 @@
   }
   h1 span { color:#00d4ff; }
   .sub { font-size:14px; color:#5f7d9c; margin-top:7px; letter-spacing:1.2px; }
-  .hdr-right { text-align:right; font-size:13px; color:#5f7d9c; line-height:1.8; }
+  .hdr-right { display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+    text-align:right; font-size:11.5px; color:#5f7d9c; }
   .hdr-right b { color:#8fb8d8; font-weight:500; }
-  .sync-badge { display:inline-block; padding:1px 9px; border-radius:9px; font-size:12px;
-    letter-spacing:.5px; background:rgba(37,208,122,.12); color:#25d07a; border:1px solid rgba(37,208,122,.35); }
+  .hd-meta { font-size:11.5px; color:#5f7d9c; letter-spacing:.5px; white-space:nowrap; }
+  .hd-meta b { color:#8fb8d8; font-weight:500; }
+  .sync-badge { display:inline-block; padding:2px 9px; border-radius:9px; font-size:10.5px;
+    letter-spacing:.8px; margin-right:8px;
+    background:rgba(37,208,122,.12); color:#25d07a; border:1px solid rgba(37,208,122,.35); }
   .sync-badge.off { background:rgba(255,179,64,.10); color:#ffb340; border-color:rgba(255,179,64,.32); }
   .sync-badge.load { background:rgba(0,212,255,.10); color:#00d4ff; border-color:rgba(0,212,255,.32); }
 
@@ -483,9 +487,7 @@
         <button type="button" data-lang="en">EN</button>
         <button type="button" data-lang="vi">VI</button>
       </div>
-      <div><span id="syncBadge" class="sync-badge">↻ …</span><br>
-        <span id="lblSrc">—</span> <b id="src">—</b><br>
-        <span id="lblGen">—</span> <b id="gen">—</b></div>
+      <div class="hd-meta"><span id="syncBadge" class="sync-badge">↻ …</span> <span id="lblSrc">—</span> <b id="src">—</b> &nbsp;·&nbsp; <span id="lblGen">—</span> <b id="gen">—</b></div>
     </div>
   </header>
 
