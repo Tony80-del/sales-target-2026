@@ -114,7 +114,60 @@
   }
 
   /* ---------- 左：全年达成 ---------- */
-  #gauge { height:140px; margin-top:-4px; }
+  #gauge { height:152px; margin-top:-4px; }
+  /* 仪表盘动效层：呼吸光晕 + 弧端脉冲点（纯 CSS 叠在 canvas 上，不参与 ECharts 渲染） */
+  .gauge-wrap { position:relative; height:152px; margin-top:-4px; }
+  .gauge-wrap #gauge { position:absolute; inset:0; height:100%; margin-top:0; }
+  .gauge-glow {
+    position:absolute; left:50%; top:62%; width:196px; height:196px;
+    margin:-98px 0 0 -98px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(0,212,255,.20), rgba(0,212,255,0) 68%);
+    opacity:.45; animation:gaugeBreath 4s ease-in-out infinite;
+  }
+  @keyframes gaugeBreath {
+    0%,100% { opacity:.32; transform:scale(.96); }
+    50%     { opacity:.70; transform:scale(1.04); }
+  }
+  .gauge-pulse {
+    position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px;
+    border-radius:50%; pointer-events:none; opacity:0;
+    background:#8ef0ff;
+    box-shadow:0 0 6px #00d4ff, 0 0 14px rgba(0,212,255,.9), 0 0 26px rgba(0,212,255,.45);
+    transition:opacity .5s ease;
+    animation:gaugePulse 2.4s ease-in-out infinite;
+  }
+  .gauge-pulse.on { opacity:1; }
+  .gauge-pulse::after {
+    content:''; position:absolute; inset:-3px; border-radius:50%;
+    border:1px solid rgba(0,212,255,.8);
+    animation:gaugeRing 2.4s ease-out infinite;
+  }
+  @keyframes gaugePulse {
+    0%,100% { transform:scale(.82); }
+    50%     { transform:scale(1.25); }
+  }
+  @keyframes gaugeRing {
+    0%        { transform:scale(.6); opacity:.9; }
+    70%,100%  { transform:scale(2.6); opacity:0; }
+  }
+  /* 中心数字：走 DOM 以便做滚动与发光，不用 ECharts detail */
+  .gauge-center {
+    position:absolute; left:0; right:0; top:62%;
+    transform:translateY(-58%); text-align:center; pointer-events:none;
+  }
+  .gauge-num {
+    font-size:37px; font-weight:600; line-height:1.05; color:#eaf6ff;
+    letter-spacing:.5px; font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(0,212,255,.35);
+  }
+  .gauge-sub {
+    margin-top:5px; font-size:12.5px; color:#6b8bab; letter-spacing:.4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gauge-glow { animation:none; opacity:.45; }
+    .gauge-pulse, .gauge-pulse::after { animation:none; }
+    .gauge-pulse.on { opacity:1; }
+  }
   .gauge-foot {
     display:flex; justify-content:space-between;
     padding:8px 6px 0; border-top:1px solid rgba(0,150,220,.14);
@@ -514,7 +567,15 @@
     <div class="col">
       <div class="panel" style="flex:0 0 auto;">
         <h2><span id="lblAnnual">—</span> <em>ANNUAL</em></h2>
-        <div id="gauge"></div>
+        <div class="gauge-wrap" id="gaugeWrap">
+          <div class="gauge-glow"></div>
+          <div id="gauge"></div>
+          <div class="gauge-center">
+            <div class="gauge-num" id="gaugeNum">0%</div>
+            <div class="gauge-sub" id="gaugeSub">—</div>
+          </div>
+          <div class="gauge-pulse" id="gaugePulse"></div>
+        </div>
         <div class="gauge-foot">
           <div><span id="lblTarget">—</span> <b id="gTarget">—</b></div>
           <div><span id="lblGap">—</span> <b id="gGap">—</b></div>
@@ -967,6 +1028,23 @@
   };
 
   var gauge = null, trend = null, deals = null;
+  var GAUGE_R = 0.94;         // 弧半径 / min(w,h)/2
+  var rollRAF = 0;            // 仪表盘中心数字滚动的 rAF 句柄
+  var lastRevPct = 0;         // 最近一次达成率，供 resize 时重定位脉冲点
+
+  /* 弧端脉冲点定位：θ = 210 − 240·pct/100（0° 指向右，逆时针为正） */
+  function placeGaugeDot(pct) {
+    var cv  = document.getElementById('gauge');       // 以 canvas 实际尺寸为准（stage 有缩放）
+    var dot = document.getElementById('gaugePulse');
+    if (!cv || !dot) return;
+    var w = cv.clientWidth || 360, h = cv.clientHeight || 148;
+    var R = GAUGE_R * Math.min(w, h) / 2;
+    var cx = w / 2, cy = h * 0.62;   // 与 series.center ['50%','62%'] 保持一致
+    var th = (210 - 240 * Math.min(pct, 100) / 100) * Math.PI / 180;
+    dot.style.left = (cx + R * Math.cos(th)) + 'px';
+    dot.style.top  = (cy - R * Math.sin(th)) + 'px';
+    dot.classList.toggle('on', pct > 0);
+  }
 
   /* ===================================================================
      渲染（语言切换时整体重跑）
@@ -1010,25 +1088,68 @@
     document.getElementById('gGap').textContent    = '− ' + fmt(rev.gap, 1) + ' B';
     document.getElementById('dealcnt').textContent = rev.count + ' ' + t.dealUnit;
 
-    /* ---- 全年达成仪表盘 ---- */
+    /* ---- 全年达成仪表盘 ----
+       刻度/端点配色 + 弧端脉冲点 + 数字滚动。ECharts 只画弧，中心数字走 DOM，
+       这样滚动与字体发光都不必每帧 setOption。 */
     if (!gauge) gauge = echarts.init(document.getElementById('gauge'));
     gauge.setOption({
+      animationDuration: 900,
+      animationEasing: 'cubicOut',
       series: [{
-        type:'gauge', startAngle:210, endAngle:-30, radius:'96%', center:['50%','62%'],
+        type:'gauge', startAngle:210, endAngle:-30, radius:(GAUGE_R*100)+'%', center:['50%','62%'],
         min:0, max:100, splitNumber:5,
-        axisLine: { lineStyle: { width:14, color:[[Math.min(revPct,100)/100, C.cyan],[1,'rgba(255,255,255,.07)']] } },
+        axisLine: { lineStyle: { width:14, color:[[Math.min(revPct,100)/100, C.cyan],[1,'rgba(0,150,220,.14)']] } },
         pointer: { show:false },
         axisTick: { show:false },
-        splitLine: { distance:-14, length:8, lineStyle:{ color:'rgba(255,255,255,.16)', width:1 } },
-        axisLabel: { distance:-6, color:'#3f5a75', fontSize:10, formatter:function (v) { return v + '%'; } },
-        detail: {
-          offsetCenter:[0,'-2%'], fontSize:40, fontWeight:600, color:'#eaf6ff',
-          formatter: function () { return revPct.toFixed(0) + '%'; }
+        splitLine: { distance:-14, length:10, lineStyle:{ color:'rgba(255,255,255,.30)', width:1 } },
+        axisLabel: {
+          distance: -15, fontSize: 10.5, fontWeight: 600,
+          formatter: function (v) { return v === 0 || v === 100 ? '{edge|' + v + '%}' : '{mid|' + v + '%}'; },
+          rich: {
+            mid:  { color:'#9fc4e0', fontSize:10.5, fontWeight:500,
+                    textShadowColor:'rgba(0,212,255,.45)', textShadowBlur:6 },
+            edge: { color:'#00d4ff', fontSize:11, fontWeight:700,
+                    textShadowColor:'rgba(0,212,255,.85)', textShadowBlur:9 }
+          }
         },
-        title: { offsetCenter:[0,'26%'], color:'#5f7d9c', fontSize:13 },
+        detail: { show:false },
+        title:  { show:false },
         data: [{ value: revPct, name: fmt(revTtl,1) + ' / ' + fmt(revTgt,0) + ' B' }]
       }]
     }, true);
+
+    /* 中心数字：DOM 滚动 + 弧端脉冲点定位 */
+    (function () {
+      var wrap  = document.getElementById('gaugeWrap');
+      var numEl = document.getElementById('gaugeNum');
+      var subEl = document.getElementById('gaugeSub');
+      var dotEl = document.getElementById('gaugePulse');
+      if (!wrap || !numEl || !subEl || !dotEl) return;
+
+      subEl.textContent = fmt(revTtl, 1) + ' / ' + fmt(revTgt, 0) + ' B';
+
+      if (rollRAF) { cancelAnimationFrame(rollRAF); rollRAF = 0; }
+      var reduce = window.matchMedia &&
+                   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) {
+        numEl.textContent = revPct.toFixed(0) + '%';
+      } else {
+        var t0 = 0, dur = 900;
+        var step = function (ts) {
+          if (!t0) t0 = ts;
+          var k = Math.min((ts - t0) / dur, 1);
+          var e = 1 - Math.pow(1 - k, 3);              // ease-out cubic
+          numEl.textContent = (revPct * e).toFixed(0) + '%';
+          if (k < 1) rollRAF = requestAnimationFrame(step);
+          else { numEl.textContent = revPct.toFixed(0) + '%'; rollRAF = 0; }
+        };
+        rollRAF = requestAnimationFrame(step);
+      }
+
+      /* 弧端位置由 placeGaugeDot 统一计算（resize 时复用） */
+      lastRevPct = revPct;
+      placeGaugeDot(revPct);
+    })();
 
     /* ---- KPI 列表 ---- */
     var KPIS = [
@@ -1647,6 +1768,7 @@
     if (deals) deals.resize();
     if (qdAchChart) qdAchChart.resize();
     if (qdMonthChart) qdMonthChart.resize();
+    placeGaugeDot(lastRevPct);
   });
 })();
 </script>
