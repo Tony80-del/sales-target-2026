@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>MGD Sales Target 2026</title>
 <script src="lib/echarts.min.js"></script>
+<script src="lib/echarts-gl.min.js"></script>
+<script>window.__VIZ_GL_READY__ = !!(window.echarts && echarts.getMap && echarts.getMap('VN') !== undefined);</script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body {
@@ -363,6 +365,107 @@
     padding:80px; font-family:ui-monospace, Menlo, monospace;
     color:#ff5f6d; font-size:14px; line-height:1.8;
   }
+
+
+  /* ===== 工程分布图：中栏两卡 180° 真翻牌（单容器 GPU 合成，全程不切 display/不放大画布）===== */
+  .mf-flipwrap{ flex:1; min-height:0; position:relative; perspective:1600px;
+    transform-style:preserve-3d; will-change:transform; }
+  /* 旋转只发生在这个薄容器上：一个 transform 走合成层，两面都始终在 DOM 中 */
+  .mf-flipper{ position:absolute; inset:0; transform-style:preserve-3d;
+    transition:transform .78s cubic-bezier(.55,.05,.25,1); will-change:transform; }
+  .mf-flipwrap.map .mf-flipper{ transform:rotateY(180deg); }
+  .mf-face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    transform-style:preserve-3d; display:flex; flex-direction:column; }
+  .mf-back{ transform:rotateY(180deg); }  /* 背面预翻转，永远不 display:none */
+  /* 隐藏面不拦截点击 */
+  .mf-flipwrap .mf-back{ pointer-events:none; }
+  .mf-flipwrap.map .mf-front{ pointer-events:none; }
+  .mf-flipwrap.map .mf-back{ pointer-events:auto; }
+  .mf-trigger{ cursor:pointer; float:right; margin-left:auto; padding:2px 9px; font-size:11px;
+    border:1px solid rgba(0,150,220,.28); border-radius:4px; color:#8fb8d8; font-weight:400; letter-spacing:.3px; }
+  .mf-trigger:hover{ border-color:#00d4ff; color:#00d4ff; }
+  /* back face = map, styled like a panel */
+  .mf-back{ background:linear-gradient(180deg,rgba(12,26,46,.97),rgba(8,18,32,.97));
+    border:1px solid rgba(0,150,220,.22); border-radius:4px; padding:12px 15px 10px; }
+  .mf-back::before,.mf-back::after{ content:''; position:absolute; width:14px; height:14px;
+    border-color:#00d4ff; border-style:solid; opacity:.75; }
+  .mf-back::before{ top:-1px; left:-1px; border-width:2px 0 0 2px; }
+  .mf-back::after{ bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+  .mf-mhead{ display:flex; align-items:center; gap:12px; flex:0 0 auto; padding-bottom:9px;
+    border-bottom:1px solid rgba(0,150,220,.18); margin-bottom:10px; }
+  .mf-mhead h2{ margin:0; font-size:15px; font-weight:500; letter-spacing:1.4px; color:#9dc6e6; white-space:nowrap; }
+  .mf-legend{ display:flex; gap:13px; font-size:11.5px; color:#9dc6e6; }
+  .mf-legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .mf-dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .mf-dot.doing{ background:#ffb340; box-shadow:0 0 9px #ffb340; }
+  .mf-dot.done{ background:#25d07a; box-shadow:0 0 9px #25d07a; }
+  .mf-tools{ display:flex; gap:8px; margin-left:auto; }
+  .mf-btn{ background:rgba(10,24,42,.9); border:1px solid rgba(0,150,220,.28); color:#9dc6e6;
+    border-radius:4px; padding:4px 10px; font-size:11.5px; cursor:pointer; letter-spacing:.4px; font-family:inherit; }
+  .mf-btn:hover{ border-color:#00d4ff; color:#00d4ff; }
+  .mf-btn.primary{ border-color:#00d4ff; color:#00d4ff; }
+  .mf-btn.flipbtn{ border-color:#ffb340; color:#ffb340; }
+  .mf-btn.flipbtn:hover{ background:rgba(255,179,64,.12); }
+  .mf-map-body{ flex:1; min-height:0; display:grid; grid-template-columns:176px 1fr 176px; gap:12px; }
+  .mf-rail{ display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
+  .mf-rail-title{ font-size:10.5px; color:#5f7d9c; letter-spacing:1px; padding-bottom:5px;
+    border-bottom:1px solid rgba(0,150,220,.18); flex:none; }
+  .mf-yr{ display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%;
+    background:rgba(10,24,42,.75); border:1px solid rgba(0,150,220,.2); border-radius:4px;
+    color:#8fb8d8; padding:6px 8px; font-size:11.5px; cursor:pointer; font-family:inherit; text-align:left; }
+  .mf-yr:hover{ border-color:#00d4ff; color:#eaf6ff; }
+  .mf-yr.on{ border-color:#00d4ff; color:#eaf6ff; background:rgba(0,212,255,.12);
+    box-shadow:0 0 10px rgba(0,212,255,.16); }
+  .mf-yr em{ font-style:normal; font-size:10.5px; color:#5f7d9c; } .mf-yr.on em{ color:#00d4ff; }
+  .mf-sub{ font-size:10px; color:#3f5a75; letter-spacing:.5px; margin-top:4px; flex:none; }
+  .mf-area-row{ display:flex; justify-content:space-between; gap:5px; font-size:11px; color:#8fb8d8;
+    padding:4px 2px; border-bottom:1px dashed rgba(0,150,220,.12); }
+  .mf-area-row span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mf-area-row b{ color:#eaf6ff; font-weight:500; white-space:nowrap; }
+  .mf-area-total{ display:flex; justify-content:space-between; font-size:11.5px; color:#00d4ff;
+    padding:7px 2px; margin-top:2px; border-top:1px solid rgba(0,212,255,.25); flex:none; }
+  .mf-area-total b{ font-size:12px; }
+  .mf-area-row[data-flash="1"]{ animation:mfRowFlash 1.8s ease-out; }
+  @keyframes mfRowFlash{ 0%,55%{ background:rgba(0,212,255,.28); color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(0,212,255,.5); } 100%{ background:transparent; } }
+  .mf-toast{ position:absolute; left:50%; bottom:34px; transform:translate(-50%,8px); opacity:0;
+    pointer-events:none; padding:7px 16px; border-radius:4px; font-size:12px; letter-spacing:.5px;
+    color:#06212e; background:linear-gradient(180deg,#7df0c0,#25d07a); box-shadow:0 4px 18px rgba(37,208,122,.4);
+    transition:opacity .25s,transform .25s; z-index:20; white-space:nowrap; }
+  .mf-toast.on{ opacity:1; transform:translate(-50%,0); }
+  .mf-pj{ display:flex; flex-direction:column; gap:2px; padding:6px 8px; margin-bottom:6px;
+    background:rgba(10,24,42,.7); border:1px solid rgba(0,150,220,.16); border-left:3px solid #4f6d8a;
+    border-radius:3px; font-size:11px; cursor:pointer; }
+  .mf-pj:hover{ border-color:#00d4ff; border-left-color:#00d4ff; }
+  .mf-pj.done{ border-left-color:#25d07a; } .mf-pj.doing{ border-left-color:#ffb340; }
+  .mf-pj .nm{ color:#eaf6ff; font-weight:600; font-size:11.5px; display:flex; justify-content:space-between; gap:5px; }
+  .mf-pj .nm em{ font-style:normal; color:#5f7d9c; font-weight:400; font-size:10.5px; }
+  .mf-pj .dt{ color:#7fa8c8; font-size:10.5px; }
+  .mf-canvas{ min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; position:relative; flex:1; overflow:hidden; }
+  .mf-canvas svg, .mf-canvas > div{ width:100%; height:100%; }
+  #mfVnPath{ fill:rgba(23,129,181,.2); stroke:rgba(0,229,255,.72); stroke-width:1.6;
+    filter:drop-shadow(0 0 9px rgba(0,229,255,.4)); }
+  .mf-proj-dot{ cursor:pointer; }
+  .mf-proj-dot:hover circle.core{ stroke:#fff; stroke-width:2.5; }
+  .mf-city-lbl{ font-size:12px; fill:#2f5570; }
+  .mf-foot{ display:flex; gap:14px; font-size:11px; color:#5f7d9c; margin-top:8px; flex:0 0 auto; }
+  .mf-foot b{ color:#9dc6e6; }
+  .mf-mask{ position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
+    background:rgba(2,7,15,0); visibility:hidden; transition:background .24s,visibility 0s linear .3s; }
+  .mf-mask.on{ background:rgba(2,7,15,.82); backdrop-filter:blur(3px); visibility:visible; transition:background .24s; }
+  .mf-box{ width:min(460px,92vw); background:linear-gradient(160deg,#0d1e34,#091424);
+    border:1px solid rgba(0,212,255,.35); border-radius:8px; padding:18px 20px;
+    transform:translateY(16px) scale(.94); opacity:0; transition:transform .34s cubic-bezier(.22,.92,.28,1.18),opacity .22s; }
+  .mf-mask.on .mf-box{ transform:none; opacity:1; }
+  .mf-box h3{ margin:0 0 14px; font-size:15px; letter-spacing:1px; color:#eaf6ff; }
+  .mf-fld{ margin-bottom:10px; }
+  .mf-fld label{ display:block; font-size:11px; color:#7fa8c8; margin-bottom:4px; }
+  .mf-fld input,.mf-fld select{ width:100%; background:rgba(10,24,42,.9); border:1px solid rgba(0,150,220,.28);
+    color:#eaf6ff; border-radius:4px; padding:6px 8px; font-size:12px; outline:none; font-family:inherit; }
+  .mf-fld input:focus,.mf-fld select:focus{ border-color:#00d4ff; }
+  .mf-fld-row{ display:flex; gap:10px; } .mf-fld-row .mf-fld{ flex:1; }
+  .mf-box-foot{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+
 </style>
 </head>
 <body>
@@ -405,13 +508,49 @@
     </div>
 
     <div class="col">
-      <div class="panel" style="flex:1;">
-        <h2><span id="lblTrend">—</span> <em id="lblUnit">—</em></h2>
-        <div id="trend"></div>
-      </div>
-      <div class="panel" style="flex:0 0 auto;">
-        <h2><span id="lblDeals">—</span> <em id="dealcnt">—</em></h2>
-        <div id="deals"></div>
+      <!-- 中栏翻片：正面=两张原卡，背面=工程地图；翻片只占这两张卡的位置，左右栏与 Outcome 不动 -->
+      <div class="mf-flipwrap" id="mfFlipWrap">
+       <div class="mf-flipper" id="mfFlipper">
+        <div class="mf-face mf-front" id="mfFront">
+          <div class="panel" style="flex:1;">
+            <h2><span id="lblTrend">—</span> <em id="lblUnit">—</em></h2>
+            <div id="trend"></div>
+          </div>
+          <div class="panel" style="flex:0 0 auto;">
+            <h2><span id="lblDeals">—</span> <em id="dealcnt">—</em>
+              <span class="mf-trigger" id="mfTrigger" title="工程分布图 / Project Map">🗺 <span id="mfOpenTxt">工程地图</span> →</span></h2>
+            <div id="deals"></div>
+          </div>
+        </div>
+        <div class="mf-face mf-back" id="mfBack">
+          <div class="mf-mhead">
+            <h2>🗺 <span id="mfTitle">PROJECT MAP</span> 2026</h2>
+            <div class="mf-legend"><span><i class="mf-dot doing"></i><span id="mfLgDoing">施工中</span></span>
+              <span><i class="mf-dot done"></i><span id="mfLgDone">已完成</span></span></div>
+            <div class="mf-tools">
+              <button type="button" class="mf-btn flipbtn" id="mfFlip" title="翻回">⟳ <span id="mfFlipTxt">翻回</span></button>
+              <button type="button" class="mf-btn primary" id="mfEdit">✎ <span id="mfEditTxt">编辑</span></button>
+            </div>
+          </div>
+          <div class="mf-map-body">
+            <div class="mf-rail">
+              <div class="mf-rail-title" id="mfYearsTitle">YEAR / AREA</div>
+              <div id="mfYearLeft"></div>
+              <div class="mf-sub" id="mfAreaSub">BUILDING AREA (m²)</div>
+              <div id="mfAreaList" style="overflow:auto;min-height:0"></div>
+              <div class="mf-area-total" id="mfAreaTotal"></div>
+            </div>
+            <div class="mf-canvas"><div id="mfSvg"></div></div>
+            <div class="mf-rail">
+              <div class="mf-rail-title" id="mfProjTitle">PROJECTS</div>
+              <div id="mfProjList" style="overflow:auto;min-height:0"></div>
+            </div>
+          </div>
+          <div class="mf-foot"><span id="mfSt1">—</span><span id="mfSt2">—</span><span id="mfSt3">—</span>
+            <span style="margin-left:auto;color:#3f5a75" id="mfFootNote">—</span></div>
+          <div class="mf-toast" id="mfToast"></div>
+        </div>
+       </div><!-- /mfFlipper -->
       </div>
       <div class="panel" style="flex:0 0 auto;">
         <h2><span id="lblOutcome">—</span> <em id="outcomeSub">—</em></h2>
@@ -432,6 +571,26 @@
     <div><span id="lblRule">—</span> <b id="fRule">—</b></div>
     <div><span id="lblRo">—</span> · <b>MGD BMS v2</b></div>
   </footer>
+
+
+  <!-- 工程地图编辑弹窗 -->
+  <div class="mf-mask" id="mfMask"><div class="mf-box">
+    <h3 id="mfEditTitle">编辑工程项目</h3>
+    <div class="mf-fld"><label id="mfLbName">工程名称</label><input id="mfName" maxlength="60"></div>
+    <div class="mf-fld"><label id="mfLbLoc">地点</label><select id="mfLoc"></select></div>
+    <div class="mf-fld-row">
+      <div class="mf-fld"><label id="mfLbYear">年份</label><input id="mfYear" type="number" min="2020" max="2035" value="2026"></div>
+      <div class="mf-fld"><label id="mfLbStatus">状态</label><select id="mfStatus"><option value="doing">施工中</option><option value="done">已完成</option></select></div>
+    </div>
+    <div class="mf-fld-row">
+      <div class="mf-fld"><label id="mfLbAmt">工程金额 (B VND)</label><input id="mfAmt" type="number" min="0" step="0.1" value="0"></div>
+      <div class="mf-fld"><label id="mfLbArea">建筑面积 (m²)</label><input id="mfArea" type="number" min="0" step="1" value="0"></div>
+    </div>
+    <div class="mf-box-foot">
+      <button type="button" class="mf-btn" id="mfCancel">取消</button>
+      <button type="button" class="mf-btn primary" id="mfSave">保存</button>
+    </div>
+  </div></div>
 
   <!-- ===== 季度深度分析层（翻牌后展开） ===== -->
   <div id="qdetail">
@@ -496,6 +655,10 @@
 
 <!-- 快照由 tools/build_snapshot.py 生成；用 JS 包装而非 fetch，file:// 双击可用 -->
 <script src="lib/live-sync.js"></script>
+<script src="lib/vietnam.js"></script>
+<script src="lib/vietnam-geo.js"></script>
+<script src="lib/map-bms-sync.js"></script>
+<script src="lib/map-feature.js"></script>
 <script src="data/sales-target-2026.js?v=0cade709"></script>
 <script>
 (function () {
