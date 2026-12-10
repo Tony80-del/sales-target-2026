@@ -410,13 +410,31 @@
   .mf-btn.primary{ border-color:#00d4ff; color:#00d4ff; }
   .mf-btn.flipbtn{ border-color:#ffb340; color:#ffb340; }
   .mf-btn.flipbtn:hover{ background:rgba(255,179,64,.12); }
+  .mf-btn.danger{ border-color:#ff5b6b; color:#ff8a96; margin-right:auto; }
+  .mf-btn.danger:hover{ background:rgba(255,91,107,.14); border-color:#ff5b6b; color:#ff5b6b; }
   .mf-map-body{ flex:1; min-height:0; display:grid; grid-template-columns:176px 1fr 176px; gap:12px; }
   .mf-rail{ display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .mf-rail-title{ font-size:10.5px; color:#5f7d9c; letter-spacing:1px; padding-bottom:5px;
     border-bottom:1px solid rgba(0,150,220,.18); flex:none; }
+  /* 年份折叠：默认收起，点标题/All 展开 */
+  .mf-rail-title.mf-year-toggle{ cursor:pointer; display:flex; align-items:center; justify-content:space-between; }
+  .mf-rail-title.mf-year-toggle::after{ content:'▾'; font-size:10px; color:#00d4ff; transition:transform .25s; }
+  .mf-rail.year-open .mf-rail-title.mf-year-toggle::after{ transform:rotate(180deg); }
+  .mf-year-wrap{ overflow:hidden; max-height:0; transition:max-height .35s ease, opacity .25s ease; opacity:0; flex:none; }
+  .mf-rail.year-open .mf-year-wrap{ max-height:260px; opacity:1; }
   .mf-yr{ display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%;
     background:rgba(10,24,42,.75); border:1px solid rgba(0,150,220,.2); border-radius:4px;
     color:#8fb8d8; padding:6px 8px; font-size:11.5px; cursor:pointer; font-family:inherit; text-align:left; }
+  /* ── 走马灯：视口 + 双份内容轨道，匀速上滑，悬停暂停 ── */
+  .mf-marquee{ position:relative; flex:1; min-height:0; overflow:hidden;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 91%,transparent 100%);
+    mask-image:linear-gradient(to bottom,transparent 0,#000 9%,#000 91%,transparent 100%); }
+  .mf-mq-track{ display:flex; flex-direction:column; will-change:transform; }
+  .mf-mq-item{ flex:none; padding-bottom:6px; }   /* 两份之间的间距放在每份内，保证 translateY(-50%) 无缝衔接 */
+  .mf-marquee.on .mf-mq-track{ animation:mfMarquee var(--mf-dur,40s) linear infinite; }
+  .mf-marquee.on:hover .mf-mq-track, .mf-marquee.on:focus-within .mf-mq-track{ animation-play-state:paused; }
+  @keyframes mfMarquee{ from{ transform:translateY(0); } to{ transform:translateY(-50%); } }
+  .mf-mq-track > .mf-mq-item{ flex:none; }
   .mf-yr:hover{ border-color:#00d4ff; color:#eaf6ff; }
   .mf-yr.on{ border-color:#00d4ff; color:#eaf6ff; background:rgba(0,212,255,.12);
     box-shadow:0 0 10px rgba(0,212,255,.16); }
@@ -444,6 +462,7 @@
   .mf-pj.done{ border-left-color:#25d07a; } .mf-pj.doing{ border-left-color:#ffb340; }
   .mf-pj .nm{ color:#eaf6ff; font-weight:600; font-size:11.5px; display:flex; justify-content:space-between; gap:5px; }
   .mf-pj .nm em{ font-style:normal; color:#5f7d9c; font-weight:400; font-size:10.5px; }
+  .mf-pj .nm2{ color:#eaf6ff; font-weight:600; font-size:11.5px; }
   .mf-pj .dt{ color:#7fa8c8; font-size:10.5px; }
   .mf-canvas{ min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; position:relative; flex:1; overflow:hidden; }
   .mf-canvas svg, .mf-canvas > div{ width:100%; height:100%; }
@@ -536,16 +555,16 @@
           </div>
           <div class="mf-map-body">
             <div class="mf-rail">
-              <div class="mf-rail-title" id="mfYearsTitle">YEAR / AREA</div>
-              <div id="mfYearLeft"></div>
+              <div class="mf-rail-title mf-yr-toggle" id="mfYearsTitle">YEAR / AREA</div>
+              <div class="mf-year-wrap" id="mfYearLeft"></div>
               <div class="mf-sub" id="mfAreaSub">BUILDING AREA (m²)</div>
-              <div id="mfAreaList" style="overflow:auto;min-height:0"></div>
+              <div class="mf-mq" id="mfAreaList"></div>
               <div class="mf-area-total" id="mfAreaTotal"></div>
             </div>
             <div class="mf-canvas"><div id="mfSvg"></div></div>
             <div class="mf-rail">
               <div class="mf-rail-title" id="mfProjTitle">PROJECTS</div>
-              <div id="mfProjList" style="overflow:auto;min-height:0"></div>
+              <div class="mf-mq" id="mfProjList"></div>
             </div>
           </div>
           <div class="mf-foot"><span id="mfSt1">—</span><span id="mfSt2">—</span><span id="mfSt3">—</span>
@@ -579,16 +598,23 @@
   <div class="mf-mask" id="mfMask"><div class="mf-box">
     <h3 id="mfEditTitle">编辑工程项目</h3>
     <div class="mf-fld"><label id="mfLbName">工程名称</label><input id="mfName" maxlength="60"></div>
-    <div class="mf-fld"><label id="mfLbLoc">地点</label><select id="mfLoc"></select></div>
     <div class="mf-fld-row">
-      <div class="mf-fld"><label id="mfLbYear">年份</label><input id="mfYear" type="number" min="2020" max="2035" value="2026"></div>
-      <div class="mf-fld"><label id="mfLbStatus">状态</label><select id="mfStatus"><option value="doing">施工中</option><option value="done">已完成</option></select></div>
+      <div class="mf-fld"><label id="mfLbLoc">地点</label><input id="mfLoc" list="mfLocList" maxlength="80" placeholder="Location…"><datalist id="mfLocList"></datalist></div>
+      <div class="mf-fld"><label id="mfLbMajor">Major</label><input id="mfMajor" list="mfMajorList" maxlength="40" placeholder="Furniture / Food…"><datalist id="mfMajorList"></datalist></div>
     </div>
     <div class="mf-fld-row">
+      <div class="mf-fld"><label id="mfLbNational">National</label><input id="mfCountry" list="mfCountryList" maxlength="40" placeholder="Vietnam / USA…"><datalist id="mfCountryList"></datalist></div>
+      <div class="mf-fld"><label id="mfLbYear">年份</label><input id="mfYear" type="number" min="2020" max="2035" value="2026"></div>
+    </div>
+    <div class="mf-fld-row">
+      <div class="mf-fld"><label id="mfLbStatus">状态</label><select id="mfStatus"><option value="doing">施工中</option><option value="done">已完成</option></select></div>
       <div class="mf-fld"><label id="mfLbAmt">工程金额 (B VND)</label><input id="mfAmt" type="number" min="0" step="0.1" value="0"></div>
+    </div>
+    <div class="mf-fld-row">
       <div class="mf-fld"><label id="mfLbArea">建筑面积 (m²)</label><input id="mfArea" type="number" min="0" step="1" value="0"></div>
     </div>
     <div class="mf-box-foot">
+      <button type="button" class="mf-btn danger" id="mfDelete" style="display:none">🗑 <span id="mfDeleteTxt">Delete</span></button>
       <button type="button" class="mf-btn" id="mfCancel">取消</button>
       <button type="button" class="mf-btn primary" id="mfSave">保存</button>
     </div>
