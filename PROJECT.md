@@ -200,4 +200,5 @@ BID_EXCLUDE_STAGE = ("cancelled", "已取消", "canceled")
   - `lib/map-feature.js` 加 `BID` 映射（6 项目→bid id，见备份/总结）、启动 `hydrateFromCloud()` 从云读回 landArea/estimatedValue/location 覆盖本地（金额 VND÷1e9→B）、保存时 `saveBid` 写回（金额 B×1e9→VND）。三语加 cloudSaving/cloudOk/cloudFail/cloudHint，footnote title 提示关旧标签页防整包覆盖。
   - 🚨 **踩坑（必记）**：① `file://` 下 `Content-Type:application/json` 触发 OPTIONS 预检失败 → 用 `text/plain`+JSON body；② **PATCH 不带 `updateMask.fieldPaths=data.bids` 会把整份文档抹成只剩 1 字段**（实测事故！bids 50→0、14 集合全没），已从完整快照全量 PATCH 还原并逐字节核对 14 集合/50 bids/414 customers/62 projects 全在；③ URL 只能有 `?key=`，加别的 query 参数 400；④ 探针写入只能 no-op，写前必存完整快照、写后逐字节复核。备份 `/tmp/v2_backup_before_e2e.json` 保留。
   - 验证：mock 单测 **13/0**（updateMask/textPlain/字段映射/错误路径）；真浏览器 E2E no-op 写 + 读回，云端 14 集合/50 bids **逐字节未变**；集成探针：hydrate 后 HaLan area=120000、TAVADA amount=119.5；模拟保存 VSIP3 area=99000/amount=3B → 云写调用 `estimatedValue='3000000000'`、toast、左栏全对。
-  - **最终云状态 = 工作前备份逐字节相同**（E2E 是 no-op，集成测试用 mock，未真写）。**未 push**。
+  - **最终云状态 = 工作前备份逐字节相同**（E2E 是 no-op，集成测试用 mock，未真写）。
+- 2026-12-10: Tony 核对本地 BMS v2 后授权 push → commit `e84af54`，已推 `origin/main`（db849a1..e84af54）。未跟踪的备份/mockup/截图未纳入提交。
