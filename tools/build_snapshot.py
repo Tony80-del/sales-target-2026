@@ -28,7 +28,11 @@ YEAR = 2026
 # ─────────────────────────────────────────────────────────────
 # 口径定义（唯一真相源，改口径只改这里）
 # ─────────────────────────────────────────────────────────────
-TARGETS = {
+# 目标值默认（兜底）。2026-12-11 起真实值从 Firestore settings/targets 读：
+#   python3 tools/sync_targets.py     # 拉云端 → data/targets.json
+# 本脚本启动时会用 data/targets.json 覆盖下面这组默认值（若存在）。
+# BMS v2 的 Annual Target 页读的是同一份云端文档，两边不会各说各话。
+DEFAULT_TARGETS = {
     "revenue": 1400.0,      # B VND，公司年度目标
     "sales": 250.0,         # B VND，业务部年度目标
     "bidA": 16,             # 投标 A（公司）
@@ -38,6 +42,47 @@ TARGETS = {
     "bms": 100,             # 百分比
     "interactions": 600,
 }
+TARGETS = dict(DEFAULT_TARGETS)
+
+# 季度营收目标：云端 revenueQuarters 给了就用，否则年均分
+REVENUE_QUARTERS = None
+
+
+def load_targets(proj):
+    """用 data/targets.json（由 sync_targets.py 从云端拉取）覆盖默认目标。
+
+    文件缺失、损坏、字段类型不对 —— 一律退回默认值，绝不让快照构建失败。
+    只有正数才被接受：0 或负数会让后面的百分比除零。
+    """
+    global REVENUE_QUARTERS
+    path = os.path.join(proj, "data", "targets.json")
+    if not os.path.exists(path):
+        return "defaults (no data/targets.json)"
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception as e:
+        return "defaults (data/targets.json unreadable: %s)" % e
+
+    changed = []
+    for k in DEFAULT_TARGETS:
+        v = doc.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            if TARGETS[k] != v:
+                changed.append("%s: %s→%s" % (k, TARGETS[k], v))
+            TARGETS[k] = v
+    rq = doc.get("revenueQuarters")
+    if (isinstance(rq, list) and len(rq) == 4
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in rq)):
+        REVENUE_QUARTERS = [float(x) for x in rq]
+    return "data/targets.json" + ((" (" + ", ".join(changed) + ")") if changed else " (no change)")
+
+
+def revenue_quarter_targets():
+    if REVENUE_QUARTERS and len(REVENUE_QUARTERS) == 4:
+        return list(REVENUE_QUARTERS)
+    return [TARGETS["revenue"] / 4.0] * 4
+
 
 # 互动基数：follow v2 Summary 页口径（index.html:3760: 125 + projInteractCount）
 # v2 写死 +125 且无季度归属；Tony 决定把它拆进 Q1/Q2（Q1=63、Q2=62，合计 125），
@@ -273,6 +318,7 @@ def calc_revenue(data):
         "target": TARGETS["revenue"],
         "pct": round(total / TARGETS["revenue"] * 100, 1) if TARGETS["revenue"] else None,
         "gap": round(TARGETS["revenue"] - total, 2),
+        "targetQuarters": revenue_quarter_targets(),
         "count": len(deals),
         "deals": deals,
         "dropped": dropped,
@@ -539,6 +585,7 @@ def main():
     out_js = out_json.replace(".json", ".js")
 
     data = load_source(src)
+    tsrc = load_targets(proj)
     snap = build_snapshot(data, src)
 
     os.makedirs(os.path.dirname(out_json), exist_ok=True)
@@ -557,6 +604,7 @@ def main():
 
     r = snap["revenue"]
     print("source  :", os.path.basename(src))
+    print("targets :", tsrc)
     print("output  :", out_json)
     print("cache v :", version, ("stamped " + ", ".join(stamped)) if stamped else "(already current)")
     print("revenue : %.1f B / %.0f B  (%.1f%%)  缺口 %.1f B"

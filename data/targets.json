@@ -1,0 +1,17 @@
+{
+  "revenue": 1400.0,
+  "sales": 250.0,
+  "bidA": 16,
+  "bidB": 16,
+  "newContacts": 160,
+  "events": 14,
+  "bms": 100,
+  "interactions": 600,
+  "revenueQuarters": [
+    350.0,
+    350.0,
+    350.0,
+    350.0
+  ],
+  "year": 2026
+}
