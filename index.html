@@ -338,6 +338,16 @@
 
   /* ===== PFU 终态：Won / Close / Cancel / Refuse ===== */
   .outcome-wrap { flex:0 0 auto; margin:0 22px 14px; }
+  /* 自动轮播：当前季度标识（标题右侧，呼吸灯） */
+  .oc-showing { margin-left:auto; font-size:11px; font-style:normal; font-weight:600;
+    color:#7fd4ff; letter-spacing:.5px; padding:2px 8px; border-radius:10px;
+    background:rgba(0,190,255,.1); border:1px solid rgba(0,190,255,.25);
+    animation:ocPulse 2.4s ease-in-out infinite; white-space:nowrap; }
+  @keyframes ocPulse { 0%,100%{opacity:1; box-shadow:0 0 0 rgba(0,212,255,0);} 50%{opacity:.7; box-shadow:0 0 10px rgba(0,212,255,.3);} }
+  /* 切换季度时卡片内容轻微滑动淡入 */
+  @keyframes ocSlideIn { from{ opacity:.25; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
+  .oc-box.slide-in .oc-hd, .oc-box.slide-in .oc-list { animation:ocSlideIn .34s ease both; }
+  .oc-box.slide-in .oc-list { animation-delay:.04s; }
   .outcome-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
   .oc-box { padding:10px 12px; border-radius:7px; border:1px solid rgba(255,255,255,.07);
     background:linear-gradient(135deg,rgba(14,30,52,.9),rgba(8,17,30,.9)); min-height:78px; }
@@ -348,6 +358,8 @@
   .oc-chip { font-size:10px; padding:2px 5px; border-radius:8px; background:rgba(255,255,255,.05);
     border:1px solid rgba(255,255,255,.08); color:#a9c6de; line-height:1.3;
     max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .oc-chip .q { display:inline-block; font-size:9px; font-weight:700; padding:0 3px; margin-right:4px;
+    border-radius:3px; background:rgba(0,190,255,.16); color:#7fd4ff; border:1px solid rgba(0,190,255,.28); }
   .oc-chip .d { color:#4f6d8a; margin-left:4px; }
   .oc-empty { font-size:11px; color:#3f5a75; font-style:italic; }
   .oc-won .n,.oc-won .c{color:#4ade80} .oc-close .n,.oc-close .c{color:#ff5f6d}
@@ -634,8 +646,9 @@
         </div>
        </div><!-- /mfFlipper -->
       </div>
-      <div class="panel" style="flex:0 0 auto;">
-        <h2><span id="lblOutcome">—</span> <em id="outcomeSub">—</em></h2>
+      <div class="panel" id="ocPanel" style="flex:0 0 auto;">
+        <h2><span id="lblOutcome">—</span> <em id="outcomeSub">—</em>
+          <span class="oc-showing" id="ocShowing">—</span></h2>
         <div class="outcome-grid" id="mainOutcomes" style="margin:0 4px 2px;"></div>
       </div>
     </div>
@@ -777,7 +790,7 @@
       readonly:   '数据只读 · 单向快照',
       syncLive:   '● 已同步', syncSnap: '○ 离线快照', syncLoad: '↻ 同步中…',
       outcome:    '项目终态 · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
-      ocWon: '中标', ocClose: '关闭', ocCancel: '取消', ocRefuse: '拒绝',
+      ocWon: '中标', ocClose: '关闭', ocCancel: '取消', ocRefuse: '拒绝', ocShowing: '正在显示', ocAll: '全年',
       // KPI 名称与单位
       kA: '投标 A · 公司',      uA: '个',
       kB: '投标 B · 业务部',    uB: '个',
@@ -858,7 +871,7 @@
       readonly:   'Read-only · One-way snapshot',
       syncLive:   '● Live', syncSnap: '○ Offline snapshot', syncLoad: '↻ Syncing…',
       outcome:    'Project Outcomes · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
-      ocWon: 'Won', ocClose: 'Close', ocCancel: 'Cancel', ocRefuse: 'Refuse',
+      ocWon: 'Won', ocClose: 'Close', ocCancel: 'Cancel', ocRefuse: 'Refuse', ocShowing: 'Showing', ocAll: 'Full year',
       kA: 'Bids A · Company',   uA: '',
       kB: 'Bids B · Sales',     uB: '',
       kC: 'New Contacts',       uC: ' cos',
@@ -932,7 +945,7 @@
       readonly:   'Chỉ đọc · Ảnh chụp một chiều',
       syncLive:   '● Đã đồng bộ', syncSnap: '○ Ảnh ngoại tuyến', syncLoad: '↻ Đang đồng bộ…',
       outcome:    'Kết quả dự án · PFU', outcomeSub: 'Won / Close / Cancel / Refuse',
-      ocWon: 'Thắng', ocClose: 'Đóng', ocCancel: 'Hủy', ocRefuse: 'Từ chối',
+      ocWon: 'Thắng', ocClose: 'Đóng', ocCancel: 'Hủy', ocRefuse: 'Từ chối', ocShowing: 'Đang hiển thị', ocAll: 'Cả năm',
       kA: 'Thầu A · Công ty',      uA: ' gói',
       kB: 'Thầu B · Kinh doanh',   uB: ' gói',
       kC: 'Khách hàng mới',        uC: ' KH',
@@ -1064,6 +1077,7 @@
     document.getElementById('kpilbl').textContent       = t.kpiCount;
     document.getElementById('lblOutcome').textContent   = t.outcome;
     document.getElementById('outcomeSub').textContent   = t.outcomeSub;
+    paintOcShowing();   /* 自动轮播的当前季度标识（按当前语言刷新） */
     document.getElementById('lblTrend').textContent     = t.trend;
     document.getElementById('lblUnit').textContent      = t.unit;
     document.getElementById('lblDeals').textContent     = t.deals;
@@ -1365,26 +1379,32 @@
     { k:'Cancel', cls:'oc-cancel', i18n:'ocCancel', icon:'🚫' },
     { k:'Refuse', cls:'oc-refuse', i18n:'ocRefuse', icon:'⛔' }
   ];
-  function ocChip(p) {
+  function ocChip(p, showQuarter) {
+    var q = (showQuarter && p.quarter) ? '<span class="q">' + p.quarter + '</span>' : '';
     var d = p.date ? '<span class="d">' + p.date.slice(5) + '</span>' : '';
     var r = p.reason ? ' title="' + String(p.reason).replace(/"/g,'&quot;') + '"' : '';
-    return '<span class="oc-chip"' + r + '>' + (p.name || '—') + d + '</span>';
+    return '<span class="oc-chip"' + r + '>' + q + (p.name || '—') + d + '</span>';
   }
-  function renderOutcomes(elId, list, quarterFilter) {
+  /* 主页终态卡片当前季度（null = Total 全年）；只作用于主页，详情页保持单季度 */
+  var mainOcQuarter = null;
+  function renderOutcomes(elId, list, quarterFilter, animate) {
     var t = T(), el = document.getElementById(elId);
     if (!el || !D.outcomes) return;
+    /* 主页卡片按当前选择的季度过滤；详情页仍用传入的 quarterFilter */
+    if (elId === 'mainOutcomes') quarterFilter = mainOcQuarter;
+    var showQuarter = !quarterFilter;   /* Total 视图才需要在 chip 上标季度，单季度视图不必重复 */
     el.innerHTML = '';
     OC.forEach(function (o) {
       var arr = (D.outcomes.projects || []).filter(function (p) {
         return p.status === o.k && (!quarterFilter || p.quarter === quarterFilter);
       });
       var box = document.createElement('div');
-      box.className = 'oc-box ' + o.cls;
+      box.className = 'oc-box ' + o.cls + (animate ? ' slide-in' : '');
       box.innerHTML =
         '<div class="oc-hd"><span class="n">' + o.icon + ' ' + t[o.i18n] + '</span>' +
           '<span class="c">' + arr.length + '</span></div>' +
         '<div class="oc-list">' +
-          (arr.length ? arr.map(ocChip).join('') : '<span class="oc-empty">—</span>') +
+          (arr.length ? arr.map(function(p){ return ocChip(p, showQuarter); }).join('') : '<span class="oc-empty">—</span>') +
         '</div>';
       el.appendChild(box);
     });
@@ -1666,6 +1686,43 @@
   document.getElementById('bpopMask').addEventListener('click', function (e) {
     if (e.target === document.getElementById('bpopMask')) closeBidPopup();
   });
+
+  /* ===================================================================
+     主页终态卡片自动轮播：Total → Q1 → Q2 → Q3 → Q4 → Total …
+     每站 4 秒，鼠标悬停暂停，移开继续；当前季度显示在标题右侧标识。
+     =================================================================== */
+  var OC_CYCLE = [null, 'Q1', 'Q2', 'Q3', 'Q4'];   /* null = 全年 Total */
+  var ocCycleIdx = 0, ocCycleTimer = null, ocHover = false;
+  var OC_STEP_MS = 4000;
+
+  function paintOcShowing() {
+    var el = document.getElementById('ocShowing');
+    if (!el) return;
+    var t = T();
+    var label = mainOcQuarter ? mainOcQuarter : t.ocAll;
+    el.textContent = t.ocShowing + ' · ' + label;
+  }
+  function ocCycleStep() {
+    if (!D || !D.outcomes) return;
+    ocCycleIdx = (ocCycleIdx + 1) % OC_CYCLE.length;
+    mainOcQuarter = OC_CYCLE[ocCycleIdx];
+    renderOutcomes('mainOutcomes', D.outcomes.projects, null, true);  /* animate */
+    paintOcShowing();
+  }
+  function startOcCycle() {
+    stopOcCycle();
+    ocCycleTimer = setInterval(function () { if (!ocHover) ocCycleStep(); }, OC_STEP_MS);
+  }
+  function stopOcCycle() {
+    if (ocCycleTimer) { clearInterval(ocCycleTimer); ocCycleTimer = null; }
+  }
+  (function bindOutcomeAutoCycle() {
+    var panel = document.getElementById('ocPanel');
+    if (!panel) return;
+    panel.addEventListener('mouseenter', function () { ocHover = true; });
+    panel.addEventListener('mouseleave', function () { ocHover = false; });
+    startOcCycle();
+  })();
 
   /* ===================================================================
      语言切换
