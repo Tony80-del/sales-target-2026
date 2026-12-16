@@ -333,6 +333,9 @@
   .qd-table th { color:#5f7d9c; font-weight:500; font-size:11px; }
   .qd-table td.lbl { text-align:left; color:#8fb8d8; }
   .qd-table td.hi { color:#eaf6ff; font-weight:600; }
+  .design-tag { display:inline-block; margin-left:6px; padding:1px 5px; border-radius:3px;
+    font-size:10px; font-weight:500; letter-spacing:.2px; white-space:nowrap;
+    color:#ffb340; background:rgba(255,179,64,.12); border:1px solid rgba(255,179,64,.28); }
   .qd-table-wrap { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
   .qd-deal-note { font-size:11px; color:#4f6d8a; margin-top:auto; padding-top:8px; }
 
@@ -761,7 +764,7 @@
 <script src="lib/vietnam-geo.js"></script>
 <script src="lib/map-bms-sync.js"></script>
 <script src="lib/map-feature.js"></script>
-<script src="data/sales-target-2026.js?v=2cab34a6"></script>
+<script src="data/sales-target-2026.js?v=2ac66a25"></script>
 <script>
 (function () {
   'use strict';
@@ -813,6 +816,7 @@
       n2: function (v) { return '<b>客户互动</b> 含 v2 基数 125（Q1 63/Q2 62）+ 真实 ' + (v-125) + ' 次 = ' + v + ' 次，follow v2 Summary'; },
       n3: '<b>BMS 系统</b> 手动录入 Q1 25% / Q2 10% / Q3 70% / Q4 95%（无自动数据源）',
       n4: function (v) { return '<b>商会活动</b> 已去重 ' + v + ' 条重复记录'; },
+      n5: '<b>中标口径</b> HaLan Fertilizer（仅 Design Pkg）、Sembcorp VSIP3 SMS 金额不计入营收，仍计入中标',
       // 错误
       errTitle: '数据加载失败',
       errNoData: '未找到 window.__SALES_TARGET__（data/sales-target-2026.js 缺失或未生成）',
@@ -832,7 +836,7 @@
         monthNames: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
         newContacts: '新客户', dealAmt: '中标金额',
         dealName: '项目', dealDate: '日期', dealAmtCol: '金额', dealVia: '归季依据',
-        amountNA: '金额未填',
+        amountNA: '金额未填', designOnly: '仅 Design Pkg',
         viaTarget: '计划日', viaResult: '中标日', viaBid: '投标起始',
         bidpop: {
           titleA: '投标 A · 公司 — Q 明细', titleB: '投标 B · 业务部 — Q 明细',
@@ -889,6 +893,7 @@
       n2: function (v) { return '<b>Interactions</b> incl. v2 base 125 (Q1 63/Q2 62) + actual ' + (v-125) + ' = ' + v + ', per v2 Summary'; },
       n3: '<b>MGD BMS</b> manual entry Q1 25% / Q2 10% / Q3 70% / Q4 95% (no auto source)',
       n4: function (v) { return '<b>Events</b> ' + v + ' duplicate record(s) removed'; },
+      n5: '<b>Won deals</b> HaLan Fertilizer (Design Pkg only) &amp; Sembcorp VSIP3 SMS: amount excluded from revenue, still counted as Won',
       errTitle: 'Data failed to load',
       errNoData: 'window.__SALES_TARGET__ not found (data/sales-target-2026.js missing or not generated)',
       errHint:   'Please run:',
@@ -906,7 +911,7 @@
         monthNames: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
         newContacts: 'New contacts', dealAmt: 'Deal amount',
         dealName: 'Project', dealDate: 'Date', dealAmtCol: 'Amount', dealVia: 'Quarter by',
-        amountNA: 'N/A',
+        amountNA: 'N/A', designOnly: 'Design Pkg only',
         viaTarget: 'plan date', viaResult: 'won date', viaBid: 'bid start',
         bidpop: {
           titleA: 'Bids A · Company — Q detail', titleB: 'Bids B · Sales — Q detail',
@@ -963,6 +968,7 @@
       n2: function (v) { return '<b>Tương tác</b> gồm base 125 của v2 (Q1 63/Q2 62) + ' + (v-125) + ' thực tế = ' + v + ', theo v2 Summary'; },
       n3: '<b>Hệ thống BMS</b> nhập tay Q1 25% / Q2 10% / Q3 70% / Q4 95% (không có nguồn tự động)',
       n4: function (v) { return '<b>Sự kiện</b> đã loại ' + v + ' bản ghi trùng'; },
+      n5: '<b>Trúng thầu</b> HaLan Fertilizer (chỉ Design Pkg) &amp; Sembcorp VSIP3 SMS: số tiền không tính vào doanh thu, vẫn tính là Won',
       errTitle: 'Tải dữ liệu thất bại',
       errNoData: 'Không tìm thấy window.__SALES_TARGET__ (data/sales-target-2026.js thiếu hoặc chưa tạo)',
       errHint:   'Vui lòng chạy:',
@@ -980,7 +986,7 @@
         monthNames: ['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12'],
         newContacts: 'Khách mới', dealAmt: 'Số tiền thắng',
         dealName: 'Dự án', dealDate: 'Ngày', dealAmtCol: 'Số tiền', dealVia: 'Chia quý',
-        amountNA: 'Chưa có số tiền',
+        amountNA: 'Chưa có số tiền', designOnly: 'Chỉ Design Pkg',
         viaTarget: 'ngày kế hoạch', viaResult: 'ngày thắng', viaBid: 'ngày bắt đầu thầu',
         bidpop: {
           titleA: 'Thầu A · Công ty — chi tiết Q', titleB: 'Thầu B · Kinh doanh — chi tiết Q',
@@ -1218,6 +1224,7 @@
     }
     if (D.bms.value && D.bms.value.some(function (v) { return v !== null; })) notes.push(t.n3);
     if (D.events.duplicates > 0) notes.push(t.n4(D.events.duplicates));
+    if ((D.revenue.deals || []).some(function (d) { return d.flag === 'designOnly'; })) notes.push(t.n5);
     document.getElementById('note').innerHTML = notes.join('<br>');
 
     /* ---- PFU 终态（全年） ---- */
@@ -1536,7 +1543,8 @@
       dh += '<tr><td colspan="4" style="color:#4f6d8a;padding:24px">—</td></tr>';
     }
     dl.sort(function (a, b) { return (b.amount || 0) - (a.amount || 0); }).forEach(function (d) {
-      dh += '<tr><td class="lbl">' + d.name + '</td><td>' + (d.date || '—') + '</td>' +
+      var dTag = d.flag === 'designOnly' ? ' <span class="design-tag">' + qd.designOnly + '</span>' : '';
+      dh += '<tr><td class="lbl">' + d.name + dTag + '</td><td>' + (d.date || '—') + '</td>' +
         '<td class="hi">' + (d.amount === null ? '<span class="c-na">' + qd.amountNA + '</span>' : fmt(d.amount, 1) + ' B') + '</td>' +
         '<td style="color:#5f7d9c">' + (viaMap[d.via] || '—') + '</td></tr>';
     });

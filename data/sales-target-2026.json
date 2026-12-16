@@ -1,22 +1,24 @@
 {
   "meta": {
-    "generatedAt": "2026-12-11 10:28:50",
+    "generatedAt": "2026-12-16 10:28:33",
     "year": 2026,
-    "source": "BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
-    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-03-after-wondate-restore.json",
+    "source": "BMS_Full_Backup_2026-12-16-live.json",
+    "sourcePath": "/Users/tonycheong/Desktop/Sales-Target-2026/data/raw/BMS_Full_Backup_2026-12-16-live.json",
     "counts": {
       "bids": 50,
       "customers": 414,
-      "projects": 62,
-      "chambers": 28,
-      "projectTracking": 33
+      "projects": 68,
+      "chambers": 29,
+      "projectTracking": 34
     },
     "rules": {
       "revenueQuarter": "target → result.date → bid.startDate",
       "bidFilter": "跟 v2 一致：2026 年内起始 + stageContent 含 Bidding/投标中（A_all/B_all 保留全部起始投标供参考）",
       "outcomes": "PFU 终态是项目生命周期唯一真相源（Tony 2026-12-02 定）：Won/Close(Cancelled→Lost)/Cancel/Refuse 四类，按 result.date 归季",
       "interactions": "按 interactionDate 归季，累加 interactionCount + 基数125(Q1=63,Q2=62)，follow v2 Summary",
-      "bms": "Tony 手动录入 Q1=25/Q2=10/Q3=70/Q4=95（无真实数据源）"
+      "bms": "Tony 手动录入 Q1=25/Q2=10/Q3=70/Q4=95（无真实数据源）",
+      "amountHidden": "Tony 2026-12-16 定：HaLan Fertilizer、Sembcorp VSIP3 SMS 金额不计营收、显示 N/A（仍保留 Won）",
+      "designOnly": "Tony 2026-12-16 定：HaLan Fertilizer 仅中标设计合同，中标表加 Design Pkg 注脚"
     }
   },
   "revenue": {
@@ -24,12 +26,12 @@
       0.0,
       235.0,
       580.0,
-      122.4
+      119.5
     ],
-    "total": 937.4,
+    "total": 934.5,
     "target": 1400.0,
-    "pct": 67.0,
-    "gap": 462.6,
+    "pct": 66.8,
+    "gap": 465.5,
     "targetQuarters": [
       350.0,
       350.0,
@@ -75,22 +77,23 @@
         "bid": "Phyto( LH)"
       },
       {
-        "name": "Sembcorp VSIP3 SMS",
-        "amount": 2.9,
-        "quarter": "Q4",
-        "month": 10,
-        "date": "05 Oct 2026",
-        "via": "target",
-        "bid": "Firewall System"
-      },
-      {
         "name": "HaLan Fertilizer",
         "amount": null,
         "quarter": "Q4",
         "month": 11,
         "date": "02 Dec 2026",
         "via": "target",
-        "bid": "HLF"
+        "bid": "HLF",
+        "flag": "designOnly"
+      },
+      {
+        "name": "Sembcorp VSIP3 SMS",
+        "amount": null,
+        "quarter": "Q4",
+        "month": 10,
+        "date": "05 Oct 2026",
+        "via": "target",
+        "bid": "Firewall System"
       },
       {
         "name": "Sembcorp BD EV Charging",
@@ -197,7 +200,7 @@
             "customer": "HERCHANG PLASTIC INDUSTRY INTERNATIONAL CO. LTD",
             "start": "2026-01-08",
             "amount": 88.7,
-            "pic": "Luo Yu Sheng",
+            "pic": "Tony",
             "stage": "Bidding / 投标中"
           },
           {
@@ -213,7 +216,7 @@
             "customer": "Gainwell",
             "start": "2026-03-05",
             "amount": 333.0,
-            "pic": "Frankly Wu",
+            "pic": "Tony",
             "stage": "Bidding / 投标中"
           }
         ],
@@ -232,7 +235,7 @@
             "name": "Okia-Lg",
             "customer": "Okia Optical co.Ltd",
             "start": "2026-09-22",
-            "amount": 69.0,
+            "amount": 109.0,
             "pic": "Tony",
             "stage": "Bidding / 投标中"
           }
@@ -265,14 +268,14 @@
         0,
         0,
         3,
-        1
+        2
       ]
     },
     "total": {
       "Won": 7,
       "Close": 3,
       "Cancel": 10,
-      "Refuse": 4
+      "Refuse": 5
     },
     "projects": [
       {
@@ -282,7 +285,8 @@
         "quarter": "Q4",
         "category": "A",
         "reason": null,
-        "enteredAt": null
+        "enteredAt": null,
+        "flag": "designOnly"
       },
       {
         "name": "TAVADA PHARMA",
@@ -292,6 +296,15 @@
         "category": "A",
         "reason": null,
         "enteredAt": null
+      },
+      {
+        "name": "Muyuan Food Group Co., Ltd",
+        "status": "Refuse",
+        "date": "2026-10-14",
+        "quarter": "Q4",
+        "category": "B",
+        "reason": null,
+        "enteredAt": "03 Dec 2026 · 10:55"
       },
       {
         "name": "CTP",
@@ -443,7 +456,7 @@
         "date": "2026-09-14",
         "quarter": "Q3",
         "category": "A",
-        "reason": null,
+        "reason": "Small scale project .",
         "enteredAt": null
       },
       {
@@ -471,7 +484,7 @@
         "quarter": "Q2",
         "category": "A",
         "reason": null,
-        "enteredAt": "03 Dec 2026 · 09:20"
+        "enteredAt": null
       },
       {
         "name": "JINYI VIETNAM FACTORY",
@@ -489,7 +502,7 @@
         "quarter": "Q2",
         "category": "A",
         "reason": null,
-        "enteredAt": "03 Dec 2026 · 09:20"
+        "enteredAt": null
       }
     ],
     "byQuarter": {
@@ -502,7 +515,7 @@
           "quarter": "Q2",
           "category": "A",
           "reason": null,
-          "enteredAt": "03 Dec 2026 · 09:20"
+          "enteredAt": null
         },
         {
           "name": "JINYI VIETNAM FACTORY",
@@ -520,7 +533,7 @@
           "quarter": "Q2",
           "category": "A",
           "reason": null,
-          "enteredAt": "03 Dec 2026 · 09:20"
+          "enteredAt": null
         }
       ],
       "Q3": [
@@ -638,7 +651,7 @@
           "date": "2026-09-14",
           "quarter": "Q3",
           "category": "A",
-          "reason": null,
+          "reason": "Small scale project .",
           "enteredAt": null
         },
         {
@@ -668,7 +681,8 @@
           "quarter": "Q4",
           "category": "A",
           "reason": null,
-          "enteredAt": null
+          "enteredAt": null,
+          "flag": "designOnly"
         },
         {
           "name": "TAVADA PHARMA",
@@ -678,6 +692,15 @@
           "category": "A",
           "reason": null,
           "enteredAt": null
+        },
+        {
+          "name": "Muyuan Food Group Co., Ltd",
+          "status": "Refuse",
+          "date": "2026-10-14",
+          "quarter": "Q4",
+          "category": "B",
+          "reason": null,
+          "enteredAt": "03 Dec 2026 · 10:55"
         },
         {
           "name": "CTP",
@@ -747,9 +770,9 @@
       5,
       14,
       3,
-      5
+      6
     ],
-    "total": 27,
+    "total": 28,
     "target": 14,
     "duplicates": 1
   },
@@ -757,14 +780,14 @@
     "quarterly": [
       63,
       62,
-      71,
-      42
+      74,
+      49
     ],
     "records": [
       0,
       0,
       38,
-      24
+      29
     ],
     "base": [
       63,
@@ -772,9 +795,9 @@
       0,
       0
     ],
-    "total": 238,
+    "total": 248,
     "target": 600,
-    "pct": 39.7
+    "pct": 41.3
   },
   "bms": {
     "target": 100,

@@ -101,6 +101,22 @@ REVENUE_QUARTER_FALLBACK = ("target", "result.date", "bid.startDate")
 # （v2 index.html:2605：sc.indexOf('Bidding')>-1 || sc.indexOf('投标中')>-1）
 BID_REQUIRED_STAGE = ("bidding", "投标中")
 
+# 排除项目（Tony 2026-12-15 定）：这些项目不在大屏任何口径里展示。
+# 匹配 projectTracking.name（去掉首尾空格后精确匹配），同时从 revenue.deals 与 outcomes 移除。
+# Sembcorp VSIP3 SMS 是 Tony 要求拿掉的项目（原 Won 2.9B，05 Oct 2026）。
+# 注意：只影响本大屏的展示口径，不改 BMS v2 一行数据。
+# ⏸ 暂时为空：Tony 2026-12-16 要求「one by one」，VSIP3/SMS 排除留到 item 2 确认后再启用
+# （原值 ("Sembcorp VSIP3 SMS",) 已备份，见 backups/*.bak.20261215-134759）
+EXCLUDED_PROJECTS = ()
+
+# 「金额不计营收」（Tony 2026-12-16 定）：这些中标保留 Won，但金额清空、显示 N/A。
+# key = projectTracking.name。
+AMOUNT_HIDDEN_PROJECTS = ("HaLan Fertilizer", "Sembcorp VSIP3 SMS")
+
+# 「仅设计合同」标注：只有 HaLan 是 Design Pkg，Sembcorp VSIP3 SMS 是防火墙系统，不能套这个标签。
+# deal/proj 会带 flag='designOnly'，页面在中标表里显示「Design Pkg」注解。
+DESIGN_ONLY_PROJECTS = ("HaLan Fertilizer",)
+
 MONTH_MAP = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
     "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "otc": 10,
@@ -271,6 +287,8 @@ def calc_revenue(data):
             continue
 
         name = str(p.get("name") or "").strip()
+        if name in EXCLUDED_PROJECTS:
+            continue
         bid_key = str(p.get("filledFromBid") or "").strip()
         bid = bids_by_name.get(bid_key) or {}
 
@@ -292,11 +310,15 @@ def calc_revenue(data):
         if amount is None:
             amount = parse_amount(p.get("estValue"))
 
+        # 金额不计营收项目（Tony 2026-12-16 定）：HaLan + Sembcorp VSIP3 SMS 金额清空、显示 N/A
+        if name in AMOUNT_HIDDEN_PROJECTS:
+            amount = None
+
         q = quarter_of(month)
         if q:
             quarterly[q] += amount or 0.0
 
-        deals.append({
+        deal = {
             "name": name,
             "amount": amount,
             "quarter": q,
@@ -304,7 +326,10 @@ def calc_revenue(data):
             "date": str(res.get("date") or "").split("·")[0].strip() or None,
             "via": via,
             "bid": bid_key or None,
-        })
+        }
+        if name in DESIGN_ONLY_PROJECTS:
+            deal["flag"] = "designOnly"
+        deals.append(deal)
 
         if q is None:
             dropped.append({"name": name, "reason": "三个日期都解析不出 2026 年内月份"})
@@ -462,6 +487,8 @@ def calc_outcomes(data):
         st = STATUS_MAP.get(str(res.get("status") or "").strip().lower())
         if not st:
             continue
+        if str(p.get("name") or "").strip() in EXCLUDED_PROJECTS:
+            continue
         iso = iso_date(res.get("date"))
         mo = month_of(iso) if iso else None
         qn = quarter_of(mo)
@@ -475,7 +502,7 @@ def calc_outcomes(data):
 
         if qn:
             quarters[st][QN.index(qn)] += 1
-        projects.append({
+        proj = {
             "name": name,
             "status": st,
             "date": iso,
@@ -483,7 +510,10 @@ def calc_outcomes(data):
             "category": cat,
             "reason": str(res.get("reason") or "").strip() or None,
             "enteredAt": res.get("enteredAt") or None,
-        })
+        }
+        if name in DESIGN_ONLY_PROJECTS:
+            proj["flag"] = "designOnly"
+        projects.append(proj)
 
     projects.sort(key=lambda x: (x["date"] or "", x["name"]), reverse=True)
     return {
@@ -525,6 +555,8 @@ def build_snapshot(data, source_path):
                 "outcomes": "PFU 终态是项目生命周期唯一真相源（Tony 2026-12-02 定）：Won/Close(Cancelled→Lost)/Cancel/Refuse 四类，按 result.date 归季",
                 "interactions": "按 interactionDate 归季，累加 interactionCount + 基数125(Q1=63,Q2=62)，follow v2 Summary",
                 "bms": "Tony 手动录入 Q1=25/Q2=10/Q3=70/Q4=95（无真实数据源）",
+                "amountHidden": "Tony 2026-12-16 定：" + "、".join(AMOUNT_HIDDEN_PROJECTS) + " 金额不计营收、显示 N/A（仍保留 Won）",
+                "designOnly": "Tony 2026-12-16 定：" + "、".join(DESIGN_ONLY_PROJECTS) + " 仅中标设计合同，中标表加 Design Pkg 注脚",
             },
         },
         "revenue": revenue,
